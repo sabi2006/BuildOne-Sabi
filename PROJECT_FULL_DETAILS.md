@@ -1,16 +1,69 @@
-# Brick Factory – Complete Project Documentation & Technical Architecture
+# BuildOne (Brick Factory) – Complete Project Documentation & Technical Architecture
 
 > **A V M Bricks – Web 3D Building Estimator, Structural Engineering & Civil Takeoff Platform**  
 > **Brand**: A V M Bricks, Chekkath Street, M.M. Kovilur, Dindigul – 624 005, Tamil Nadu  
 > **Contact**: +91 97913 16101 / +91 97514 90074 | sales@avmbricks.com  
 > **Platform**: Web Application (Next.js 16 App Router / React 19 / Three.js / TypeScript 5 / Tailwind CSS v4 / Prisma ORM / PostgreSQL)  
 > **Workspace**: `d:\brick-factory`  
-> **Updated**: November 2026 (Integrated with IS 456:2000 & IS 875 Structural Load Calculation Engine)
+> **Updated**: December 2026 (see Section 0 for the current state: BuildOne brand, 3 estimator pages, designed foundation, products and budget, plaster, mixing)
 
 ---
 
+## 0. Current State (December 2026): read this first
+
+The sections below were written for the first version of the platform. This section describes what the application is **now**; where it differs from older text, this section is correct.
+
+### 0.1 Brand and pages
+- Brand: **BuildOne**. The header has the BuildOne logo (links to the home page) and one link, **3D & Material Cost Estimation** (`/calculator`). The site footer and the old shop pages are no longer linked (the `products`, `bulk-orders`, `about`, `cart` routes still exist but are not reachable from the header).
+- **Home page** (`src/app/page.tsx`, `src/components/home/BuildingAssembly3D.tsx`): hero with a 3D building that assembles in site order (footings and P.C.C., columns, beams, slabs, brick walls, plaster, looping), how it works in 3 steps, what it designs, the 8-material budget, call to action and an engineer-check note.
+- **Calculator page** (`src/app/calculator/page.tsx`): switch **Standard Calculator / AI Visual Estimator** (in the header on wide screens, below it on narrower ones). The AI Visual Estimator has three pages (`src/components/calculator/VisualEstimator.tsx`):
+  1. **2D Plan**: `BuildingEditor.tsx` (walls, doors, windows, columns, beams, slabs, foundation, plaster; undo/redo; touch drawing).
+  2. **3D View**: `VisualEstimatorResults.tsx` with `view="3d"` and `src/components/3d/VisualEstimator3D.tsx`, full screen.
+  3. **Products & Budget**: `view="budget"`, `ProductsBudget.tsx`, `src/lib/materialBudget.ts`.
+- A deleted automatic perimeter wall is remembered (`BuildingModel.removedAutoWalls`) and is not generated again when the plan is reopened; "Auto Perimeter" or a reset brings it back.
+
+### 0.2 Structural Config (modal) inputs that drive the whole build
+Storeys and sizes; **Concrete & Steel Grades** (grades, batching by volume / weight, P.C.C. grade, brickwork mortar ratio, **Plastering** mode and thickness / mix, building-wide column and beam defaults); **Geotechnical & Foundation** (Automatic foundation selection by default, or isolated / combined / strip / strap / raft / pile / custom shape; tie beams, soil interface, pile data, plinth height, footing finish); **Rates** (material rates and the adjustable constants: beam concreting labour, backfill, overheads, steel cutting loss, binding wire kg/tonne, sand bulking, water and cover-block rates).
+
+### 0.3 Calculation and design modules added since v1 (all under `src/lib/`)
+
+| Area | Files | What it does |
+|---|---|---|
+| Foundation design | `foundation/foundationDesignService.ts`, `integration.ts`, `types.ts`, `polygon.ts`, `stability.ts`, `lateral.ts` | Isolated, combined, strip, strap, raft, pile (cap, group efficiency, block failure, settlement, cage), custom polygon footings, tie beams, soil interface; IS 456 flexure, shear, punching; no PASS unless every check was performed |
+| Frame analysis | `foundation/frame.ts`, `buildingFrame.ts` | 3D gravity and lateral frame for column loads and moments |
+| Basement | `foundation/basementDesignService.ts` | Walls, base slab, uplift; the foundation lies **below** the basement floor |
+| Bar schedule and BOQ | `foundation/bbs.ts`, `boq.ts` | Footing mesh, dowels, pedestal bars and ties (column bars continue through the pedestal), basement bars; quantities, pits, plinth sand filling |
+| 3D geometry | `foundation/geometry3d.ts`, `section.ts` | Levels (plinth level 0, G.L., bed), pedestal, sand filling, D.P.C., footing section drawing with build steps |
+| Members | `beamEdits.ts`, `beamEditOps.ts`, `columnGeometry.ts`, `columnSegments.ts`, `memberDefaults.ts`, `columnAppearance.ts` | Per-beam and per-column edits (section shapes, taper, incline, split / merge, materials, extra bars, manual loads), building-wide defaults |
+| Concrete mixing | `concreteMix.ts` | Nominal mixes by volume (IS 456 Table 9 proportions: to be checked against the printed code), design mixes by weight, P.C.C. 1:4:8, mortar |
+| Budget | `materialBudget.ts` | Cement, steel, sand, jalli, water, binding wire, cover blocks, bricks: quantity, rate, cost, where used, how mixed, shuttering (area, plywood sheets, props), assumptions list |
+| Plaster | `brickCalculator.ts` (`resolvePlasterConfig`, `calculatePlasterEstimate`) | Modes standard / editor / none; inside, outside, columns, beams and ceiling; ON / OFF follows the **Plaster Finish** switch of the 2D plan; the 3D view uses the same settings |
+
+### 0.4 Rules the code follows
+- A status is PASS only if every check was performed; missing data gives NOT VERIFIED.
+- Code clauses are quoted only where known; textbook formulas (pile group, block failure, settlement) are labelled as such; practice values (cover blocks, cutting loss, props, plinth 0.45 m, sand filling, flooring and D.P.C. thickness) are labelled and adjustable where possible.
+- BOQ: no double counting; shuttering cost is inside the project estimate, not in the materials total; water and cover blocks have no default rate and are listed unpriced until a rate is entered.
+- 3D plaster is drawn as one flush surface (one colour, one plane, pieces overlap, drawn last without depth write). Its 3D thickness over brick is about 22 mm (the brick is set back); quantities use the configured thickness.
+
+### 0.5 Known limits (honest list)
+- Steel and timber member capacity is not verified; shaped columns are checked on an equivalent-area rectangle (warning).
+- Pile bending and slenderness are not designed; the pile cage is not in the BBS.
+- Beam and slab laps use a flat 10% (per-bar IS 456 Cl. 26.2.5.1 laps need continuous bar lengths that the model does not hold).
+- The column inspector still shows the old legacy footing size; the designed footing is in the foundation report.
+- Doors, windows, flooring, painting, electrical and plumbing are not estimated.
+- Plaster has no chicken mesh, admixture, curing water or putty / paint items; the ceiling area is the full plan area.
+- A faint (4-6% brighter, 1 pixel) hairline can still show at some plaster joints at close zoom.
+- The old shop pages and the legacy brick-pile hero scene (`Hero3DScene.tsx`) remain in the code but are unused by the new home page.
+
+### 0.6 Quality gates and commands
+- Tests: `npm test` (vitest), about 994 tests; type check: `node node_modules/typescript/bin/tsc --noEmit -p .`; lint baselines (pre-existing): BuildingEditor 102, VisualEstimator3D about 71, brickCalculator about 17 problems.
+- Do not run `next build` while `next dev` is running (it corrupts `.next`).
+- Knowledge graph: `graphify query "<question>"`, and `graphify update .` after code changes (graph files are committed; `graphify-out/cache/hook_sessions` and `last_query_stamp` are not).
+- Deployment: GitHub `main` deploys to the Vercel project `build-one-sabi` (https://build-one-sabi.vercel.app).
+
 ## Table of Contents
 
+0. [Current State (December 2026)](#0-current-state-december-2026-read-this-first)
 1. [Executive Summary & Core Value Proposition](#1-executive-summary--core-value-proposition)
 2. [High-Level System Architecture](#2-high-level-system-architecture)
 3. [Comprehensive Module Breakdown](#3-comprehensive-module-breakdown)
