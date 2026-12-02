@@ -307,7 +307,7 @@ function WallPlasterSkin({
   // The skin runs from the (set-back) brick face to that plane, so wall, column and beam plaster are one flush surface.
   const rccPlasterM = Math.max(0.003, toMetersPlaster(plasterConfig?.rcc?.thickness ?? 6, plasterConfig?.rcc?.unit ?? 'mm'));
   const skinBase = t / 2 - BRICK_RECESS_M;
-  const skinDepth = BRICK_RECESS_M + rccPlasterM + 0.0005;
+  const skinDepth = BRICK_RECESS_M + rccPlasterM;
   const innerThickM = skinDepth;
   const outerThickM = skinDepth;
 
@@ -320,10 +320,11 @@ function WallPlasterSkin({
   const { outerGeometry, innerGeometry } = useMemo(() => {
     const shape = new THREE.Shape();
     // 3 mm longer at both ends so neighbouring plaster overlaps (same colour, same plane): no hairline between wall and column plaster
-    shape.moveTo(-l / 2 - 0.003, 0);
-    shape.lineTo(l / 2 + 0.003, 0);
-    shape.lineTo(l / 2 + 0.003, h);
-    shape.lineTo(-l / 2 - 0.003, h);
+    // (also 3 mm taller at the top and bottom, into the beam plaster above and below, for the same reason)
+    shape.moveTo(-l / 2 - 0.003, -0.008);
+    shape.lineTo(l / 2 + 0.003, -0.008);
+    shape.lineTo(l / 2 + 0.003, h + 0.003);
+    shape.lineTo(-l / 2 - 0.003, h + 0.003);
     shape.closePath();
 
     // Process all wall openings (doors, windows, ventilators)
@@ -420,11 +421,11 @@ function WallPlasterSkin({
   const outerPlasterMat = (
     <meshStandardMaterial
       color={PLASTER_COLOR}
-      roughness={0.95}
+      roughness={0.92}
       metalness={0.02}
       transparent={isXRay}
       opacity={isXRay ? 0.35 : 1.0}
-      depthWrite={!isXRay}
+      depthWrite={false}
       side={THREE.DoubleSide}
     />
   );
@@ -436,7 +437,7 @@ function WallPlasterSkin({
       metalness={0.01}
       transparent={isXRay}
       opacity={isXRay ? 0.35 : 1.0}
-      depthWrite={!isXRay}
+      depthWrite={false}
       side={THREE.DoubleSide}
     />
   );
@@ -452,14 +453,14 @@ function WallPlasterSkin({
             <mesh
               geometry={innerGeometry}
               position={[0, 0, skinBase]}
-              renderOrder={isXRay ? 10 : 0}
+              renderOrder={isXRay ? 10 : 5}
             >
               {innerPlasterMat}
             </mesh>
             <mesh
               geometry={innerGeometry}
               position={[0, 0, -skinBase - innerThickM]}
-              renderOrder={isXRay ? 10 : 0}
+              renderOrder={isXRay ? 10 : 5}
             >
               {innerPlasterMat}
             </mesh>
@@ -478,7 +479,7 @@ function WallPlasterSkin({
                   <mesh
                     geometry={outerGeometry}
                     position={[0, 0, skinBase]}
-                    renderOrder={isXRay ? 10 : 0}
+                    renderOrder={isXRay ? 10 : 5}
                   >
                     {outerPlasterMat}
                   </mesh>
@@ -489,7 +490,7 @@ function WallPlasterSkin({
                   <mesh
                     geometry={innerGeometry}
                     position={[0, 0, -skinBase - innerThickM]}
-                    renderOrder={isXRay ? 10 : 0}
+                    renderOrder={isXRay ? 10 : 5}
                   >
                     {innerPlasterMat}
                   </mesh>
@@ -503,7 +504,7 @@ function WallPlasterSkin({
                   <mesh
                     geometry={outerGeometry}
                     position={[0, 0, -skinBase - outerThickM]}
-                    renderOrder={isXRay ? 10 : 0}
+                    renderOrder={isXRay ? 10 : 5}
                   >
                     {outerPlasterMat}
                   </mesh>
@@ -514,7 +515,7 @@ function WallPlasterSkin({
                   <mesh
                     geometry={innerGeometry}
                     position={[0, 0, skinBase]}
-                    renderOrder={isXRay ? 10 : 0}
+                    renderOrder={isXRay ? 10 : 5}
                   >
                     {innerPlasterMat}
                   </mesh>
@@ -2916,6 +2917,13 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
                                             reinf={floorBeamReinf} 
                                           />
                                         )}
+                                        {/* plinth beam plaster: both side faces, same plane and colour as the other plaster */}
+                                        {showFullRingBeam && isSideBeamPlasterVisible && [1, -1].map(sg => (
+                                          <mesh key={`plp${sg}`} name="rccBeamPlasterMesh" position={[localPlasterX, -0.0055, sg * (beamThickM / 2 + beamPlasterThickM / 2)]} castShadow={false} receiveShadow={false} renderOrder={plasterXRay ? 10 : 5}>
+                                            <boxGeometry args={[clearSpanM + 0.006, actualBeamHeightM - 0.005, beamPlasterThickM]} />
+                                            <meshStandardMaterial color={PLASTER_COLOR} roughness={0.9} metalness={0.02} transparent={plasterXRay} opacity={plasterXRay ? 0.35 : 1.0} depthWrite={false} />
+                                          </mesh>
+                                        ))}
                                       </group>
                                     );
                                   })()}
@@ -2998,36 +3006,36 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
                                           <group name="rccSideBeamPlasterGroup">
                                             <mesh 
                                               name="rccBeamPlasterMesh"
-                                              position={[localPlasterX, 0, beamWM / 2 + 0.0005 + beamPlasterThickM / 2]} 
+                                              position={[localPlasterX, -0.0055, beamWM / 2 + beamPlasterThickM / 2]} 
                                               castShadow={false} 
                                               receiveShadow={false}
-                                              renderOrder={plasterXRay ? 10 : 0}
+                                              renderOrder={plasterXRay ? 10 : 5}
                                             >
-                                              <boxGeometry args={[clearSpanM + 0.006, beamHM, beamPlasterThickM]} />
+                                              <boxGeometry args={[clearSpanM + 0.006, beamHM - 0.005, beamPlasterThickM]} />
                                               <meshStandardMaterial 
                                                 color={PLASTER_COLOR} 
-                                                roughness={0.90} 
+                                                roughness={0.92} 
                                                 metalness={0.02} 
                                                 transparent={plasterXRay} 
                                                 opacity={plasterXRay ? 0.35 : 1.0} 
-                                                depthWrite={!plasterXRay} 
+                                                depthWrite={false} 
                                               />
                                             </mesh>
                                             <mesh 
                                               name="rccBeamPlasterMesh"
-                                              position={[localPlasterX, 0, -beamWM / 2 - 0.0005 - beamPlasterThickM / 2]} 
+                                              position={[localPlasterX, -0.0055, -beamWM / 2 - beamPlasterThickM / 2]} 
                                               castShadow={false} 
                                               receiveShadow={false}
-                                              renderOrder={plasterXRay ? 10 : 0}
+                                              renderOrder={plasterXRay ? 10 : 5}
                                             >
-                                              <boxGeometry args={[clearSpanM + 0.006, beamHM, beamPlasterThickM]} />
+                                              <boxGeometry args={[clearSpanM + 0.006, beamHM - 0.005, beamPlasterThickM]} />
                                               <meshStandardMaterial 
                                                 color={PLASTER_COLOR} 
-                                                roughness={0.90} 
+                                                roughness={0.92} 
                                                 metalness={0.02} 
                                                 transparent={plasterXRay} 
                                                 opacity={plasterXRay ? 0.35 : 1.0} 
-                                                depthWrite={!plasterXRay} 
+                                                depthWrite={false} 
                                               />
                                             </mesh>
                                           </group>
@@ -3276,38 +3284,36 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
                                         <group name="rccSideBeamPlasterGroup">
                                           <mesh 
                                             name="rccBeamPlasterMesh"
-                                            position={[localWallPlasterX, 0, beamThickM / 2 + 0.0005 + beamPlasterThickM / 2]} 
+                                            position={[localWallPlasterX, -0.0055, beamThickM / 2 + beamPlasterThickM / 2]} 
                                             castShadow={false} 
                                             receiveShadow={false}
-                                            renderOrder={plasterXRay ? 10 : 0}
+                                            renderOrder={plasterXRay ? 10 : 5}
                                           >
-                                            <boxGeometry args={[clearSpanWallBeam + 0.006, junction.fullRingBeamHeight, beamPlasterThickM]} />
+                                            <boxGeometry args={[clearSpanWallBeam + 0.006, junction.fullRingBeamHeight - 0.005, beamPlasterThickM]} />
                                             <meshStandardMaterial 
-                                              color={PLASTER_COLOR} 
-                                              polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1}
-                                              roughness={0.90} 
+                                              color={PLASTER_COLOR}
+                                              roughness={0.92} 
                                               metalness={0.02} 
                                               transparent={plasterXRay} 
                                               opacity={plasterXRay ? 0.35 : 1.0} 
-                                              depthWrite={!plasterXRay} 
+                                              depthWrite={false} 
                                             />
                                           </mesh>
                                           <mesh 
                                             name="rccBeamPlasterMesh"
-                                            position={[localWallPlasterX, 0, -beamThickM / 2 - 0.0005 - beamPlasterThickM / 2]} 
+                                            position={[localWallPlasterX, -0.0055, -beamThickM / 2 - beamPlasterThickM / 2]} 
                                             castShadow={false} 
                                             receiveShadow={false}
-                                            renderOrder={plasterXRay ? 10 : 0}
+                                            renderOrder={plasterXRay ? 10 : 5}
                                           >
-                                            <boxGeometry args={[clearSpanWallBeam + 0.006, junction.fullRingBeamHeight, beamPlasterThickM]} />
+                                            <boxGeometry args={[clearSpanWallBeam + 0.006, junction.fullRingBeamHeight - 0.005, beamPlasterThickM]} />
                                             <meshStandardMaterial 
-                                              color={PLASTER_COLOR} 
-                                              polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1}
-                                              roughness={0.90} 
+                                              color={PLASTER_COLOR}
+                                              roughness={0.92} 
                                               metalness={0.02} 
                                               transparent={plasterXRay} 
                                               opacity={plasterXRay ? 0.35 : 1.0} 
-                                              depthWrite={!plasterXRay} 
+                                              depthWrite={false} 
                                             />
                                           </mesh>
                                         </group>
@@ -3342,9 +3348,9 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
                                 >
                                   {/* Ceiling plaster: a thin coat on the soffit of the slab */}
                                   {showCeilingPlaster && isSlabEnabled && (
-                                    <mesh name="ceilingPlasterMesh" position={[0, -slab.thicknessM / 2 - ceilingPlasterM / 2 - 0.001, 0]} renderOrder={3}>
+                                    <mesh name="ceilingPlasterMesh" position={[0, -slab.thicknessM / 2 - ceilingPlasterM / 2 - 0.001, 0]} renderOrder={5}>
                                       <boxGeometry args={[slab.widthM, ceilingPlasterM, slab.depthM]} />
-                                      <meshStandardMaterial color={PLASTER_COLOR} roughness={0.92} transparent={plasterXRay} opacity={plasterXRay ? 0.4 : 1} />
+                                      <meshStandardMaterial color={PLASTER_COLOR} roughness={0.92} transparent={plasterXRay} opacity={plasterXRay ? 0.4 : 1} depthWrite={false} />
                                     </mesh>
                                   )}
                                   {/* Solid / Translucent Concrete Slab */}
@@ -3545,28 +3551,26 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
                               const colPlasterUnit = (resolvePlasterConfig(model, floor).rcc?.unit ?? 'mm');
                               const colPlasterThickM = Math.max(0.002, toMetersPlaster(colPlasterThickMm, colPlasterUnit));
                               // the plaster covers the whole column including the beam joint zone (no bare concrete squares at the beam-column joints)
-                              const plasterHeightM = totalColumnHeightM;
+                              // 4 mm short of the top so the top of the plaster never shows as an outline on the slab / roof surface
+                              const plasterHeightM = Math.max(0.1, totalColumnHeightM - 0.004);
                               // all four faces are plastered: where a wall meets a column the part inside the wall is hidden, and the strips of a column that is
                               // thicker than the wall, at both sides of it, are covered too (a corner column is plastered on its inside faces as well)
-                              const exposed = { east: true, west: true, north: true, south: true };
 
                               const colPlasterMat = (
                                 <meshStandardMaterial 
-                                  color={PLASTER_COLOR} 
-                                  polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1}
+                                  color={PLASTER_COLOR}
                                   roughness={0.92} 
                                   metalness={0.02}
                                   transparent={plasterXRay} 
                                   opacity={plasterXRay ? 0.35 : 1.0} 
-                                  depthWrite={!plasterXRay} 
+                                  depthWrite={false} 
                                 />
                               );
 
                               if (p.shape === 'circular') {
-                                if (!exposed.east && !exposed.west && !exposed.north && !exposed.south) return null;
                                 return (
                                   <group name="rccColumnPlasterGroup">
-                                    <mesh position={[0, plasterHeightM / 2, 0]} renderOrder={plasterXRay ? 10 : 0}>
+                                    <mesh position={[0, plasterHeightM / 2, 0]} renderOrder={plasterXRay ? 10 : 5}>
                                       <cylinderGeometry args={[Math.max(pW_M, pD_M)/2 + 0.0005 + colPlasterThickM, Math.max(pW_M, pD_M)/2 + 0.0005 + colPlasterThickM, plasterHeightM, 32]} />
                                       {colPlasterMat}
                                     </mesh>
@@ -3576,34 +3580,20 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
 
                               return (
                                 <group name="rccColumnPlasterGroup">
-                                  {/* East Face (+X): Exposed to air / room */}
-                                  {exposed.east && (
-                                    <mesh position={[pW_M / 2 + 0.0005 + colPlasterThickM / 2, plasterHeightM / 2, ((exposed.south ? colPlasterThickM : 0) - (exposed.north ? colPlasterThickM : 0)) / 2]} renderOrder={plasterXRay ? 10 : 0}>
-                                      <boxGeometry args={[colPlasterThickM, plasterHeightM, pD_M + (exposed.north ? colPlasterThickM : 0) + (exposed.south ? colPlasterThickM : 0)]} />
+                                  {/* Four slabs that overlap at the corners and sink 2 mm into the column: no slit anywhere, so no hairline of bare concrete shows.
+                                      East / west slabs are as deep as the column plus the plaster at both ends; north / south slabs as wide. */}
+                                  {[1, -1].map(sg => (
+                                    <mesh key={`ew${sg}`} position={[sg * (pW_M / 2 + (colPlasterThickM - 0.002) / 2), plasterHeightM / 2, 0]} renderOrder={plasterXRay ? 10 : 5}>
+                                      <boxGeometry args={[colPlasterThickM + 0.002, plasterHeightM, pD_M + 2 * colPlasterThickM]} />
                                       {colPlasterMat}
                                     </mesh>
-                                  )}
-                                  {/* West Face (-X): Exposed to air / room */}
-                                  {exposed.west && (
-                                    <mesh position={[-pW_M / 2 - 0.0005 - colPlasterThickM / 2, plasterHeightM / 2, ((exposed.south ? colPlasterThickM : 0) - (exposed.north ? colPlasterThickM : 0)) / 2]} renderOrder={plasterXRay ? 10 : 0}>
-                                      <boxGeometry args={[colPlasterThickM, plasterHeightM, pD_M + (exposed.north ? colPlasterThickM : 0) + (exposed.south ? colPlasterThickM : 0)]} />
+                                  ))}
+                                  {[1, -1].map(sg => (
+                                    <mesh key={`ns${sg}`} position={[0, plasterHeightM / 2, sg * (pD_M / 2 + (colPlasterThickM - 0.002) / 2)]} renderOrder={plasterXRay ? 10 : 5}>
+                                      <boxGeometry args={[pW_M + 2 * colPlasterThickM, plasterHeightM, colPlasterThickM + 0.002]} />
                                       {colPlasterMat}
                                     </mesh>
-                                  )}
-                                  {/* North Face (-Z in 3D, +Y in 2D): Exposed to air / room */}
-                                  {exposed.north && (
-                                    <mesh position={[0, plasterHeightM / 2, -pD_M / 2 - 0.0005 - colPlasterThickM / 2]} renderOrder={plasterXRay ? 10 : 0}>
-                                      <boxGeometry args={[pW_M, plasterHeightM, colPlasterThickM]} />
-                                      {colPlasterMat}
-                                    </mesh>
-                                  )}
-                                  {/* South Face (+Z in 3D, -Y in 2D): Exposed to air / room */}
-                                  {exposed.south && (
-                                    <mesh position={[0, plasterHeightM / 2, pD_M / 2 + 0.0005 + colPlasterThickM / 2]} renderOrder={plasterXRay ? 10 : 0}>
-                                      <boxGeometry args={[pW_M, plasterHeightM, colPlasterThickM]} />
-                                      {colPlasterMat}
-                                    </mesh>
-                                  )}
+                                  ))}
                                 </group>
                               );
                             })()}
