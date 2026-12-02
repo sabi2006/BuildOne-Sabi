@@ -15,7 +15,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative flex items-center justify-between gap-4">
           {/* Logo */}
-          <Link href="/calculator" className="flex-shrink-0 flex items-center group">
+          <Link href="/" className="flex-shrink-0 flex items-center group" aria-label="BuildOne home">
             <span className="font-black text-xl md:text-2xl tracking-wide flex items-center gap-0">
               <span className="text-white">Build</span>
               <span className="text-primary">One</span>
