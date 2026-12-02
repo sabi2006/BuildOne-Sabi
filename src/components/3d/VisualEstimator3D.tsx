@@ -2817,8 +2817,8 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
                               }
 
                               const fullBeamLenM = Math.hypot(extEX - extSX, extEY - extSY);
-                              const extMidX = (extSX + extEX) / 2;
-                              const extMidY = (extSY + extEY) / 2;
+                              let extMidX = (extSX + extEX) / 2;
+                              let extMidY = (extSY + extEY) / 2;
                               const effExtStartM = Math.hypot(sX - extSX, sY - extSY);
                               const effExtEndM = Math.hypot(extEX - eX, extEY - eY);
                               const localPlasterX = (effExtStartM - effExtEndM) / 2;
@@ -2827,6 +2827,23 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
                               const beamWM = beamEdit?.widthMm ? beamEdit.widthMm / 1000 : beamThickM;
                               const beamHM = beamEdit?.depthMm ? beamEdit.depthMm / 1000 : junction.fullRingBeamHeight;
                               const beamCenterY = junction.fullRingBeamCenterY + (junction.fullRingBeamHeight - beamHM) / 2 + (beamEdit?.elevationOffsetMm ?? 0) / 1000;
+                              // An exterior beam sits with its OUTER face on the outer face of its end columns (and of the wall), not on the line through the
+                              // column centres, which lies inside by half the difference of the widths: the beam and its plaster then continue the column faces.
+                              if (!skipClamp && startPillar && endPillar && startPillar.shape !== 'circular' && endPillar.shape !== 'circular') {
+                                const extAl = (a?: string) => a === 'flush_exterior' || a === 'outside_corner';
+                                const bC = { x: toM(model.buildingLength) / 2, y: toM(model.buildingWidth) / 2 };
+                                if (extAl(startPillar.alignment) && extAl(endPillar.alignment)) {
+                                  if (Math.abs(uy) < 0.01 && Math.abs(pStartY - pEndY) < 0.05) {
+                                    // beam along x: lateral axis y
+                                    if (pStartY < bC.y) extMidY = Math.min(pStartY - startPD / 2, pEndY - endPD / 2) + beamWM / 2;
+                                    else extMidY = Math.max(pStartY + startPD / 2, pEndY + endPD / 2) - beamWM / 2;
+                                  } else if (Math.abs(ux) < 0.01 && Math.abs(pStartX - pEndX) < 0.05) {
+                                    // beam along y: lateral axis x
+                                    if (pStartX < bC.x) extMidX = Math.min(pStartX - startPW / 2, pEndX - endPW / 2) + beamWM / 2;
+                                    else extMidX = Math.max(pStartX + startPW / 2, pEndX + endPW / 2) - beamWM / 2;
+                                  }
+                                }
+                              }
                               const sect = beamEdit?.section;
                               const specialBeam = !!sect && (sect.kind !== 'rect' || !!sect.taperEndDepthMm || !!sect.curveSagittaMm || !!sect.riseMm);
                               const beamLook = columnAppearance({ width: 0, depth: 0, columnType: beamEdit?.material, finish: beamEdit?.finish, colour: beamEdit?.colour, texture: beamEdit?.texture, roughness: beamEdit?.roughness, metalness: beamEdit?.metalness });
