@@ -3527,10 +3527,11 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
                               const colPlasterThickMm = (resolvePlasterConfig(model, floor).rcc?.thickness ?? 6);
                               const colPlasterUnit = (resolvePlasterConfig(model, floor).rcc?.unit ?? 'mm');
                               const colPlasterThickM = Math.max(0.002, toMetersPlaster(colPlasterThickMm, colPlasterUnit));
-                              const floorAllWalls = [...floor.externalWalls, ...(showInternal ? floor.internalWalls : floor.internalWalls)];
                               // the plaster covers the whole column including the beam joint zone (no bare concrete squares at the beam-column joints)
                               const plasterHeightM = totalColumnHeightM;
-                              const exposed = getColumnExposedFaces(toM(effPos.x), toM(effPos.y), pW_M, pD_M, floorAllWalls, model.buildingUnit);
+                              // all four faces are plastered: where a wall meets a column the part inside the wall is hidden, and the strips of a column that is
+                              // thicker than the wall, at both sides of it, are covered too (a corner column is plastered on its inside faces as well)
+                              const exposed = { east: true, west: true, north: true, south: true };
 
                               const colPlasterMat = (
                                 <meshStandardMaterial 
