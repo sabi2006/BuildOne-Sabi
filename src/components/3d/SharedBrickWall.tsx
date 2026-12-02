@@ -164,13 +164,13 @@ export function SharedBrickWall({
     const clearance = infillRecess !== false ? 0.004 : 0;
     const startX = -l / 2 + clearance;
     const endX = l / 2 - clearance;
-    const startZ = -t / 2;
     
     for (let c = 0; c < actCourses; c++) {
       const y = c * actEffH + (actBH / 2);
       
       for (let d = 0; d < actDepthLayers; d++) {
-        const z = startZ + d * layerW + (layerW / 2);
+        // first and last layer sit flush with the wall faces (no brick face coplanar with the mortar core, no flicker), others evenly between
+        const z = actDepthLayers === 1 ? 0 : (-t / 2 + brickDepth / 2) + (d * (t - brickDepth)) / (actDepthLayers - 1);
         
         // Stagger alternate courses
         const stagger = (c % 2 === 0) ? 0 : (actEffL / 2);
@@ -284,7 +284,7 @@ export function SharedBrickWall({
       {/* Mortar Joint Fill - Only rendered when there are NO openings, or sized without blocking openings */}
       {!wireframe && processedOpenings.length === 0 && (
         <mesh position={[0, totalHeight / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[Math.max(0.001, totalLength - 0.01), Math.max(0.001, totalHeight - 0.01), Math.max(0.001, totalThickness - 0.01)]} />
+          <boxGeometry args={[Math.max(0.001, totalLength - 0.01), Math.max(0.001, totalHeight - 0.01), Math.max(0.001, totalThickness - 0.04)]} />
           <meshStandardMaterial color="#8a8d91" roughness={1} metalness={0} />
         </mesh>
       )}
