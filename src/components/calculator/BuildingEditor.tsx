@@ -1640,6 +1640,7 @@ if (buildingModel && buildingModel.floors && buildingModel.floors.length > 0) {
       setModel(prev => ({
         ...prev,
         layoutMode: 'auto',
+        removedAutoWalls: [],
         floors: prev.floors.map(floor => {
           const extWalls = [
             { 
@@ -1772,7 +1773,7 @@ if (buildingModel && buildingModel.floors && buildingModel.floors.length > 0) {
             openings: currentExt.find(ew => ew.id === `${floor.id}-left`)?.openings || []
           },
         ];
-        return { ...floor, externalWalls: extWalls };
+        return { ...floor, externalWalls: extWalls.filter(w => !(model.removedAutoWalls || []).includes(w.id)) };
     });
     
     if (JSON.stringify(newFloors) !== JSON.stringify(model.floors)) {
@@ -2257,6 +2258,7 @@ if (buildingModel && buildingModel.floors && buildingModel.floors.length > 0) {
         setModel(prev => ({
           ...prev,
           layoutMode: 'auto',
+          removedAutoWalls: [],
           floors: prev.floors.map(fl => {
             if (scope === 'all' || fl.id === targetFloorId) {
               const extWalls = [
@@ -2413,6 +2415,7 @@ if (buildingModel && buildingModel.floors && buildingModel.floors.length > 0) {
           ...prev,
           pillars: [],
           layoutMode: resetBoundary ? 'auto' : 'manual',
+          removedAutoWalls: [],
           foundation: {
             ...(prev.foundation || DEFAULT_FOUNDATION_CONFIG),
             enabled: false,
@@ -3012,7 +3015,7 @@ isCustomSize: isSizeChange ? true : (changes.isCustomSize !== undefined ? change
             openings: currentExt.find(ew => ew.id === `${floor.id}-left` || ew.name === 'Left Wall')?.openings || []
           },
         ];
-        return { ...floor, externalWalls: extWalls };
+        return { ...floor, externalWalls: extWalls.filter(w => !(prev.removedAutoWalls || []).includes(w.id)) };
       });
 
       let allPillars = prev.pillars || [];
@@ -3258,7 +3261,7 @@ isCustomSize: isSizeChange ? true : (changes.isCustomSize !== undefined ? change
         level: floorLevel,
         height: h,
         unit: newUnit,
-        externalWalls: extWalls,
+        externalWalls: extWalls.filter(w => !(model.removedAutoWalls || []).includes(w.id)),
         internalWalls: intWalls,
         pillars: existingFloor?.pillars || [],
         ringBeam: ringBeamConfig,
@@ -4028,7 +4031,9 @@ isCustomSize: isSizeChange ? true : (changes.isCustomSize !== undefined ? change
         }
         return f;
       });
-      setModel(prev => ({ ...prev, floors: updatedFloors }));
+      // a deleted automatic perimeter wall stays deleted (it is remembered), instead of coming back when the plan is opened again
+      const wasAutoWall = model.layoutMode !== 'manual' && /-(front|right|back|left)$/.test(targetWallId) && !!activeFloor.externalWalls.find(w => w.id === targetWallId);
+      setModel(prev => ({ ...prev, floors: updatedFloors, removedAutoWalls: wasAutoWall ? [...new Set([...(prev.removedAutoWalls || []), targetWallId])] : prev.removedAutoWalls }));
       return;
     }
 

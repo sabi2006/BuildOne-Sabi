@@ -6332,6 +6332,8 @@ export interface BuildingModel {
   foundation?: FoundationConfig;
   plaster?: PlasterConfig;
   layoutMode?: 'auto' | 'manual';
+  /** Ids of automatic perimeter walls the user deleted: they are not generated again (until Auto Perimeter is chosen again) */
+  removedAutoWalls?: string[];
   buildingConfig?: BuildingConfig;
   structuralSummary?: BuildingStructuralSummary;
   foundationBasementDesign?: FoundationBasementIntegration;
