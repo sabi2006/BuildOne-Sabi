@@ -2,511 +2,242 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, Calculator, Cuboid, Truck, ShieldCheck, CheckCircle2, ChevronRight, Quote, UploadCloud, Eye, BarChart3, Clock, Users, Star } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { motion } from "framer-motion";
+import { useState } from "react";
+import {
+  ArrowRight, PencilRuler, Box, Receipt, Layers, Columns3, Grid3x3, BrickWall, Paintbrush, FlaskConical,
+  Hammer, ShieldCheck, MousePointerClick, CheckCircle2,
+} from "lucide-react";
+import { STAGES } from "@/components/home/BuildingAssembly3D";
 
-import { AnimatePresence } from "framer-motion";
-
-
-const STICKY_STEPS = [
-  {
-    title: "Every Strong Structure Starts With One Brick.",
-    subtitle: "Manufactured for absolute strength.",
-    img: "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?q=80&w=1200&auto=format&fit=crop"
-  },
-  {
-    title: "Built for Every Wall. Made for Every Dream.",
-    subtitle: "From standard walls to exposed masonry.",
-    img: "https://images.unsplash.com/photo-1518640467707-6811f4a6ab73?q=80&w=1200&auto=format&fit=crop"
-  },
-  {
-    title: "From Brick Quantity to Your Room Preview.",
-    subtitle: "Try our advanced calculator to plan perfectly.",
-    img: "https://images.unsplash.com/photo-1503387762-592deb58ef4e?q=80&w=1200&auto=format&fit=crop"
-  },
-  {
-    title: "See Your Project Before You Build It.",
-    subtitle: "AI-assisted visual estimation.",
-    img: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1200&auto=format&fit=crop"
-  }
-];
-
-function StickyStory() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"]
-  });
-
-  const [currentStep, setCurrentStep] = useState(-1);
-  
-  useEffect(() => {
-    return scrollYProgress.onChange((latest) => {
-      if (latest <= 0.001) {
-        setCurrentStep(-1);
-      } else {
-        let step = Math.floor(latest * STICKY_STEPS.length);
-        if (step >= STICKY_STEPS.length) step = STICKY_STEPS.length - 1;
-        setCurrentStep(step);
-      }
-    });
-  }, [scrollYProgress]);
-
-  return (
-    <div ref={containerRef} className="relative w-full bg-[#0F172A]" style={{ height: "400vh" }}>
-      <div className="sticky top-0 w-full h-screen overflow-hidden flex items-center justify-center">
-        
-        {/* Background Images with Crossfade */}
-        <div className="absolute inset-0 w-full h-full">
-          {STICKY_STEPS.map((step, index) => (
-            <motion.div
-              key={index}
-              className="absolute inset-0 w-full h-full"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: currentStep === index ? 0.6 : 0 }}
-              transition={{ duration: 0.8 }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={step.img} alt={step.title} className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A] via-[#0F172A]/80 to-transparent"></div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Text Content */}
-        <div className="absolute inset-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pointer-events-none">
-          <AnimatePresence mode="wait">
-            {currentStep >= 0 && (
-              <motion.div
-                key={currentStep}
-                className={`w-full h-full flex items-center ${currentStep % 2 !== 0 ? 'justify-end' : 'justify-start'}`}
-                initial={{ opacity: 0, x: currentStep % 2 === 0 ? 200 : -200 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: currentStep % 2 === 0 ? -200 : 200 }}
-                transition={{ duration: 0.6, ease: "easeOut" }}
-              >
-                <div className={`w-full md:w-2/3 lg:w-1/2 pointer-events-auto flex flex-col ${currentStep % 2 !== 0 ? 'items-end text-right' : 'items-start text-left'}`}>
-                  <div className="inline-block px-4 py-2 bg-primary/20 backdrop-blur-md text-primary font-bold text-sm rounded-full mb-6 border border-primary/30 shadow-xl">
-                    {STICKY_STEPS[currentStep].subtitle}
-                  </div>
-                  <h2 className="text-4xl md:text-6xl lg:text-7xl font-black text-white leading-tight mb-8 drop-shadow-xl">
-                    {STICKY_STEPS[currentStep].title}
-                  </h2>
-                  
-                  {currentStep === 2 && (
-                     <Link href="/calculator" className="w-full sm:w-auto">
-                       <button className="w-full sm:w-auto px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-[0_4px_14px_0_rgba(240,90,0,0.39)] hover:bg-[#F97316] transition-all flex items-center justify-center gap-2">
-                         Try Advanced Calculator <ArrowRight className="h-5 w-5" />
-                       </button>
-                     </Link>
-                  )}
-                  {currentStep === 3 && (
-                     <Link href="/ai-estimate" className="w-full sm:w-auto">
-                       <button className="w-full sm:w-auto px-8 py-4 bg-white text-[#0F172A] font-bold rounded-xl hover:bg-gray-100 transition-all flex items-center justify-center gap-2 shadow-xl">
-                       Upload House Plan <UploadCloud className="h-5 w-5" />
-                     </button>
-                   </Link>
-                )}
-              </div>
-            </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-        
-      </div>
-    </div>
-  );
-}
-
-const Hero3DScene = dynamic(() => import("@/components/3d/Hero3DScene"), {
+const BuildingAssembly3D = dynamic(() => import("@/components/home/BuildingAssembly3D"), {
   ssr: false,
+  loading: () => <div className="w-full h-full grid place-items-center text-slate-500 text-sm">Loading 3D…</div>,
 });
 
-const fadeInUp = {
-  initial: { opacity: 0, y: 40 },
+const fadeUp = {
+  initial: { opacity: 0, y: 24 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-100px" },
-  transition: { duration: 0.8, ease: "easeOut" as const }
+  viewport: { once: true, margin: "-80px" },
+  transition: { duration: 0.5 },
 };
 
+const STEPS = [
+  {
+    n: "01",
+    icon: PencilRuler,
+    title: "Draw your plan in 2D",
+    text: "Enter the length, width, floor height and number of floors. Draw walls, doors and windows; the columns, beams and slabs are placed for you.",
+    points: ["Auto perimeter or free drawing", "Columns placed at the corners and along walls", "Add floors in one click"],
+  },
+  {
+    n: "02",
+    icon: Box,
+    title: "See it in 3D",
+    text: "Your plan becomes a 3D building: footings, columns, beams, slabs, brick walls and plaster, from the foundation to the roof.",
+    points: ["Concrete, X-ray and reinforcement views", "Plaster on or off with one switch", "Click any column, beam or slab for its details"],
+  },
+  {
+    n: "03",
+    icon: Receipt,
+    title: "Get materials and budget",
+    text: "A simple list of what to buy, how much, what it costs and where each material goes, ready to share or print.",
+    points: ["8 materials with quantities and cost", "Where each one is used", "How the concrete is mixed, place by place"],
+  },
+];
+
+const FEATURES = [
+  { icon: Layers, title: "Foundation", text: "Isolated, combined, strip, raft or pile, chosen automatically from the loads and the soil. P.C.C., footing, pedestal and plinth filling." },
+  { icon: Columns3, title: "Columns & beams", text: "Sized and reinforced from the loads of every floor, following IS 456. Bars, ties and cover shown in 3D." },
+  { icon: Grid3x3, title: "Slabs", text: "One-way or two-way slabs with thickness and reinforcement for each floor and the roof." },
+  { icon: BrickWall, title: "Walls", text: "Brick count from your wall lengths, with doors and windows deducted and the brick size you choose." },
+  { icon: Paintbrush, title: "Plaster", text: "Inside, outside, columns, beams and ceiling, with the thickness and mix you set." },
+  { icon: FlaskConical, title: "Mixing", text: "Concrete by volume (bags and boxes) or by weight, P.C.C. 1:4:8, mortar ratio. Cement, sand, jalli and water follow." },
+];
+
+const MATERIALS = [
+  { name: "Cement", unit: "bags", icon: "🧱" },
+  { name: "TMT steel", unit: "kg", icon: "🔩" },
+  { name: "Sand", unit: "cft", icon: "⏳" },
+  { name: "Jalli", unit: "cft", icon: "🪨" },
+  { name: "Water", unit: "litres", icon: "💧" },
+  { name: "Binding wire", unit: "kg", icon: "🧵" },
+  { name: "Cover blocks", unit: "nos", icon: "⬛" },
+  { name: "Bricks", unit: "nos", icon: "🟥" },
+];
+
 export default function Home() {
-  const { scrollYProgress } = useScroll();
-  const { scrollY } = useScroll();
-  
-  // Parallax mappings for hero
-  const heroY = useTransform(scrollY, [0, 800], [0, 200]);
-  const heroOpacity = useTransform(scrollY, [0, 500], [1, 0]);
-
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({
-        x: (e.clientX / window.innerWidth - 0.5) * 20,
-        y: (e.clientY / window.innerHeight - 0.5) * 20,
-      });
-    };
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, []);
+  const [stage, setStage] = useState(0);
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FAFAF9]">
-      
-      {/* ============================================================== */}
-      {/* 1. HERO SECTION */}
-      {/* ============================================================== */}
-      <section className="relative h-screen min-h-[800px] flex items-center bg-[#0F172A] overflow-hidden">
-        {/* Parallax Background Glow */}
-        <motion.div 
-          animate={{ x: mousePosition.x * 2, y: mousePosition.y * 2 }}
-          className="absolute inset-0 z-0 pointer-events-none opacity-30"
-        >
-          <div className="absolute top-1/4 right-1/4 w-[800px] h-[800px] bg-primary rounded-full blur-[200px] opacity-20"></div>
-          <div className="absolute bottom-0 left-0 w-full h-[50vh] bg-gradient-to-t from-black/60 to-transparent"></div>
-        </motion.div>
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col lg:flex-row h-full">
-          <motion.div
-            style={{ y: heroY, opacity: heroOpacity }}
-            className="w-full lg:w-1/2 flex flex-col justify-center pt-24 lg:pt-0 h-full z-20"
-          >
-            <h1 className="text-5xl md:text-7xl font-black text-white tracking-tight leading-[1.1] mb-12 drop-shadow-2xl">
-              BUILD STRONGER.<br />
-              <span className="text-primary">BUILD SMARTER.</span>
+    <div className="bg-[#0b1120] text-white">
+      {/* ------------------------------------------------ HERO */}
+      <section className="relative overflow-hidden pt-28 pb-16 lg:pt-32 lg:pb-24">
+        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top_right,rgba(249,115,22,0.18),transparent_55%)]" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-10 lg:gap-6 items-center">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+            <span className="inline-flex items-center gap-2 rounded-full border border-orange-500/40 bg-orange-500/10 px-3 py-1 text-xs font-bold text-orange-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-orange-400 animate-pulse" />
+              2D plan → 3D building → materials & cost
+            </span>
+            <h1 className="mt-5 text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.05]">
+              Plan it in 2D.<br />
+              See it in 3D.<br />
+              <span className="text-orange-500">Know every bag and rupee.</span>
             </h1>
-            
-            <div className="flex flex-col sm:flex-row items-center gap-5">
-              <Link href="/products" className="w-full sm:w-auto">
-                <button className="w-full px-6 py-3.5 bg-primary hover:bg-[#F97316] text-white rounded-xl font-bold text-base transition-all shadow-[0_4px_20px_0_rgba(240,90,0,0.4)] flex items-center justify-center gap-2 group">
-                  Explore Our Bricks 
-                  <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                </button>
+            <p className="mt-5 text-base sm:text-lg text-slate-300 max-w-xl leading-relaxed">
+              BuildOne turns a simple house plan into a 3D building and a complete list of materials: cement, steel, sand, jalli,
+              bricks and more, with the cost of each and where it is used.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/calculator" className="inline-flex items-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-500 px-6 py-3.5 font-bold shadow-[0_8px_30px_rgba(234,88,12,0.35)] transition-colors">
+                Start your estimate <ArrowRight className="h-5 w-5" />
               </Link>
-              <Link href="/calculator" className="w-full sm:w-auto">
-                <button className="w-full px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl font-bold text-base transition-all flex items-center justify-center backdrop-blur-sm">
-                  Calculate Your Requirement
-                </button>
-              </Link>
+              <a href="#how" className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-6 py-3.5 font-bold transition-colors">
+                See how it works
+              </a>
+            </div>
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-400">
+              {["Foundation to roof", "IS 456 based design", "8-material budget"].map(t => (
+                <span key={t} className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-emerald-400" />{t}</span>
+              ))}
             </div>
           </motion.div>
-          
-          <Hero3DScene />
-        </div>
-      </section>
 
-      {/* ============================================================== */}
-      {/* 2. SCROLL-DRIVEN STORY */}
-      {/* ============================================================== */}
-      <StickyStory />
-
-      {/* ============================================================== */}
-      {/* 3. KEY BENEFIT CARDS */}
-      {/* ============================================================== */}
-      <section className="py-24 bg-[#FAFAF9] relative z-10 -mt-10 rounded-t-[3rem] shadow-[0_-20px_40px_rgba(0,0,0,0.1)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {[
-              { icon: Cuboid, title: "Premium Brick Quality", desc: "Reliable bricks designed for strong walls, clean finishing, and long-lasting construction." },
-              { icon: Calculator, title: "Accurate Quantity Estimate", desc: "Calculate bricks, mortar, cement, sand, wastage, and estimated project cost." },
-              { icon: Eye, title: "360° Structure Preview", desc: "Visualize your room, wall, or building layout in an interactive 3D view." },
-              { icon: Truck, title: "Easy Bulk Orders", desc: "Get the right quantity delivered for your construction project seamlessly." }
-            ].map((card, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.6, delay: i * 0.1 }}
-                whileHover={{ y: -10 }}
-                className="bg-white p-8 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-[#E5E7EB] hover:border-primary/30 hover:shadow-[0_15px_40px_rgba(240,90,0,0.1)] transition-all duration-300 group cursor-default"
-              >
-                <div className="h-16 w-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-primary group-hover:scale-110 transition-all duration-300">
-                  <card.icon className="h-8 w-8 text-primary group-hover:text-white transition-colors" />
+          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, delay: 0.1 }}
+            className="relative h-[360px] sm:h-[440px] lg:h-[520px] rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
+            <BuildingAssembly3D onStage={setStage} />
+            {/* build stage */}
+            <div className="absolute left-4 top-4 rounded-xl bg-slate-950/80 backdrop-blur px-3 py-2 border border-white/10">
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Building</div>
+              <div className="text-sm font-bold text-orange-300" aria-live="polite">{STAGES[stage].label}</div>
+            </div>
+            <div className="absolute left-4 right-4 bottom-4 flex gap-1.5">
+              {STAGES.map((s, i) => (
+                <div key={s.key} className="flex-1">
+                  <div className={`h-1.5 rounded-full transition-colors ${i <= stage ? "bg-orange-500" : "bg-white/15"}`} />
+                  <div className={`mt-1 hidden sm:block text-[10px] truncate ${i === stage ? "text-white" : "text-slate-500"}`}>{s.label}</div>
                 </div>
-                <h3 className="text-xl font-bold mb-3 text-[#111827]">{card.title}</h3>
-                <p className="text-[#6B7280] leading-relaxed text-sm">{card.desc}</p>
-              </motion.div>
-            ))}
-          </div>
+              ))}
+            </div>
+            <div className="absolute right-4 top-4 hidden sm:flex items-center gap-1.5 rounded-lg bg-slate-950/70 px-2.5 py-1.5 text-[11px] text-slate-300 border border-white/10">
+              <MousePointerClick className="h-3.5 w-3.5" /> Drag to rotate
+            </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* ============================================================== */}
-      {/* 4. PRODUCTS SECTION */}
-      {/* ============================================================== */}
-      <section className="py-24 bg-white relative">
+      {/* ------------------------------------------------ HOW IT WORKS */}
+      <section id="how" className="scroll-mt-24 bg-slate-50 text-slate-900 py-20 lg:py-28">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeInUp} className="text-center max-w-3xl mx-auto mb-20">
-            <h2 className="text-4xl md:text-5xl font-black text-[#111827] mb-6">The Right Brick<br/>for Every Build.</h2>
-            <p className="text-lg text-[#6B7280]">
-              Choose the right A V M Bricks product based on your wall type, project requirements, and construction needs.
-            </p>
+          <motion.div {...fadeUp} className="text-center max-w-2xl mx-auto">
+            <p className="text-sm font-bold text-orange-600 uppercase tracking-wider">How it works</p>
+            <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight">Three steps, one page each</h2>
+            <p className="mt-3 text-slate-600">No drawings or engineering software needed. Fill in your house size, and the rest is worked out for you.</p>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-10">
-            {[
-              { name: "Standard Red Brick", size: "9\" x 4.5\" x 3\"", use: "Load bearing walls", price: "Request Price", img: "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?q=80&w=800&auto=format&fit=crop" },
-              { name: "Wire Cut Brick", size: "9\" x 4\" x 3\"", use: "Exposed masonry", price: "Request Price", img: "https://images.unsplash.com/photo-1518640467707-6811f4a6ab73?q=80&w=800&auto=format&fit=crop" },
-              { name: "Hollow Block", size: "16\" x 8\" x 8\"", use: "Fast construction", price: "Request Price", img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=800&auto=format&fit=crop" }
-            ].map((product, i) => (
-              <motion.div 
-                key={i}
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.6, delay: i * 0.15 }}
-                className="bg-[#FAFAF9] rounded-3xl overflow-hidden shadow-sm border border-[#E5E7EB] hover:shadow-xl transition-all duration-300 group"
-              >
-                <div className="relative h-64 overflow-hidden">
-                  <div className="absolute inset-0 bg-black/10 group-hover:bg-black/40 transition-colors z-10" />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={product.img} alt={product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                  
-                  {/* Hover Overlay Specs */}
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 translate-y-4 group-hover:translate-y-0">
-                    <span className="text-white font-bold mb-1">Size: {product.size}</span>
-                    <span className="text-white/80 text-sm mb-4">Best for: {product.use}</span>
-                  </div>
-                  
-                  <div className="absolute top-4 left-4 bg-primary text-white text-xs font-bold px-3 py-1 rounded-full z-20 shadow-md">
-                    Premium Quality
-                  </div>
+          <div className="mt-14 grid md:grid-cols-3 gap-6">
+            {STEPS.map((s, i) => (
+              <motion.div key={s.n} {...fadeUp} transition={{ duration: 0.5, delay: i * 0.1 }}
+                className="relative rounded-2xl bg-white border border-slate-200 p-6 shadow-sm hover:shadow-lg transition-shadow">
+                <div className="flex items-center justify-between">
+                  <div className="h-12 w-12 rounded-xl bg-orange-50 text-orange-600 grid place-items-center"><s.icon className="h-6 w-6" /></div>
+                  <span className="text-5xl font-black text-slate-100">{s.n}</span>
                 </div>
-                
-                <div className="p-8">
-                  <h3 className="text-2xl font-bold text-[#111827] mb-4">{product.name}</h3>
-                  <div className="flex justify-between items-center mb-8">
-                    <span className="text-[#6B7280] font-medium">{product.price}</span>
-                  </div>
-                  
-                  <div className="flex gap-3">
-                    <button className="flex-1 py-3 bg-white border border-[#E5E7EB] hover:border-primary text-[#111827] hover:text-primary rounded-xl font-semibold transition-colors text-sm">
-                      View Details
-                    </button>
-                    <button className="flex-1 py-3 bg-primary hover:bg-[#F97316] text-white rounded-xl font-semibold transition-colors text-sm shadow-sm">
-                      Use in Calculator
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================== */}
-      {/* 5. ADVANCED CALCULATOR PROMOTION */}
-      {/* ============================================================== */}
-      <section className="py-28 bg-[#0F172A] relative overflow-hidden">
-        {/* Decorative Grid */}
-        <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center opacity-10 pointer-events-none"></div>
-        
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <motion.div {...fadeInUp} className="text-center max-w-3xl mx-auto mb-20">
-            <h2 className="text-4xl md:text-5xl font-black text-white mb-6">Know What You Need<br/>Before You Order.</h2>
-            <p className="text-lg text-white/70">
-              Enter your wall, room, compound wall, bathroom, or building dimensions to calculate the estimated bricks, cement, sand, mortar, wastage, and cost.
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-16">
-            {["Simple Wall", "Multiple Walls", "Room", "Bathroom", "Compound Wall", "Balcony Wall", "Small Building", "AI House Plan Estimate"].map((cat, i) => (
-              <motion.div 
-                key={i}
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: i * 0.05 }}
-                whileHover={{ scale: 1.05 }}
-                className="bg-white/5 hover:bg-primary/20 border border-white/10 hover:border-primary/50 text-white p-6 rounded-2xl text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-3 group"
-              >
-                <Cuboid className="h-8 w-8 text-white/50 group-hover:text-primary transition-colors" />
-                <span className="font-semibold text-sm">{cat}</span>
-              </motion.div>
-            ))}
-          </div>
-
-          <motion.div {...fadeInUp} className="flex flex-col sm:flex-row justify-center gap-6">
-            <Link href="/calculator">
-              <button className="w-full sm:w-auto px-10 py-5 bg-primary hover:bg-[#F97316] text-white rounded-xl font-bold text-lg transition-all shadow-[0_4px_20px_0_rgba(240,90,0,0.4)]">
-                Open Brick Calculator
-              </button>
-            </Link>
-            <Link href="/ai-estimate">
-              <button className="w-full sm:w-auto px-10 py-5 bg-transparent border border-white/20 hover:bg-white/5 text-white rounded-xl font-bold text-lg transition-all">
-                Try AI Visual Estimate
-              </button>
-            </Link>
-          </motion.div>
-        </div>
-      </section>
-
-
-      {/* ============================================================== */}
-      {/* 7. TRUST AND QUALITY SECTION */}
-      {/* ============================================================== */}
-      <section className="py-24 bg-white border-t border-[#E5E7EB]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeInUp} className="text-center max-w-3xl mx-auto mb-20">
-            <h2 className="text-4xl md:text-5xl font-black text-[#111827] mb-6">Made With Care.<br/>Chosen With <span className="text-primary">Confidence.</span></h2>
-          </motion.div>
-
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 mb-24">
-            {[
-              "Quality Checked", "Consistent Dimensions", "Trusted Construction",
-              "Bulk Supply Ready", "Expert Support", "Delivery Assistance"
-            ].map((badge, i) => (
-              <motion.div 
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: i * 0.1 }}
-                className="flex flex-col items-center text-center p-4"
-              >
-                <div className="h-16 w-16 bg-[#FAFAF9] rounded-full flex items-center justify-center mb-4 shadow-sm border border-[#E5E7EB]">
-                  <ShieldCheck className="h-8 w-8 text-success" />
-                </div>
-                <span className="font-bold text-sm text-[#111827]">{badge}</span>
-              </motion.div>
-            ))}
-          </div>
-
-          <div className="grid md:grid-cols-4 gap-8 py-12 bg-[#0F172A] rounded-3xl text-white shadow-xl relative overflow-hidden">
-             <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center opacity-10 pointer-events-none"></div>
-            {[
-              { label: "Projects Supported", value: "500+" },
-              { label: "Bricks Delivered", value: "10M+" },
-              { label: "Happy Customers", value: "1,200+" },
-              { label: "Years of Experience", value: "15+" }
-            ].map((stat, i) => (
-              <motion.div 
-                key={i}
-                initial={{ opacity: 0, scale: 0.8 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="text-center relative z-10"
-              >
-                <div className="text-4xl md:text-5xl font-black text-primary mb-2">{stat.value}</div>
-                <div className="text-sm font-semibold text-white/70 uppercase tracking-wider">{stat.label}</div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================== */}
-      {/* 8. TESTIMONIALS SECTION */}
-      {/* ============================================================== */}
-      <section className="py-24 bg-[#FAFAF9]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeInUp} className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-4xl md:text-5xl font-black text-[#111827] mb-6">Trusted by Builders<br/>and Home Owners.</h2>
-          </motion.div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {[1, 2, 3].map((i) => (
-              <motion.div 
-                key={i}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: i * 0.1 }}
-                className="bg-white p-8 rounded-3xl shadow-sm border border-[#E5E7EB] relative"
-              >
-                <Quote className="absolute top-8 right-8 h-8 w-8 text-[#F5EEE6]" />
-                <div className="flex gap-1 mb-6">
-                  {[...Array(5)].map((_, j) => (
-                    <Star key={j} className="h-4 w-4 fill-primary text-primary" />
+                <h3 className="mt-4 text-xl font-bold">{s.title}</h3>
+                <p className="mt-2 text-sm text-slate-600 leading-relaxed">{s.text}</p>
+                <ul className="mt-4 space-y-2">
+                  {s.points.map(p => (
+                    <li key={p} className="flex items-start gap-2 text-sm text-slate-700"><CheckCircle2 className="h-4 w-4 mt-0.5 text-emerald-500 shrink-0" />{p}</li>
                   ))}
-                </div>
-                <p className="text-[#6B7280] italic mb-8 relative z-10 leading-relaxed">
-                  “A V M Bricks helped us estimate the correct brick quantity for our house construction. The calculator was incredibly easy to use and the quality of the bricks delivered was phenomenal.”
-                </p>
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 bg-[#F5EEE6] rounded-full flex items-center justify-center">
-                    <span className="font-bold text-primary">JD</span>
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-[#111827]">John Doe</h4>
-                    <p className="text-xs text-[#6B7280]">Home Construction Project</p>
-                  </div>
-                </div>
+                </ul>
+                {i < STEPS.length - 1 && <ArrowRight className="hidden md:block absolute -right-5 top-1/2 h-6 w-6 text-slate-300" />}
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ============================================================== */}
-      {/* 9. FINAL CTA SECTION */}
-      {/* ============================================================== */}
-      <section className="relative py-32 bg-[#0F172A] overflow-hidden">
-        {/* Subtle Brick Texture Background */}
-        <div className="absolute inset-0 opacity-5">
-           <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <pattern id="brick-pattern" width="60" height="30" patternUnits="userSpaceOnUse">
-                  <rect width="60" height="30" fill="#0F172A" />
-                  <rect x="0" y="0" width="28" height="13" fill="#ffffff" rx="2" />
-                  <rect x="30" y="0" width="28" height="13" fill="#ffffff" rx="2" />
-                  <rect x="-15" y="15" width="28" height="13" fill="#ffffff" rx="2" />
-                  <rect x="15" y="15" width="28" height="13" fill="#ffffff" rx="2" />
-                  <rect x="45" y="15" width="28" height="13" fill="#ffffff" rx="2" />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#brick-pattern)" />
-            </svg>
+      {/* ------------------------------------------------ WHAT IT WORKS OUT */}
+      <section className="py-20 lg:py-28">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div {...fadeUp} className="max-w-2xl">
+            <p className="text-sm font-bold text-orange-400 uppercase tracking-wider">What it works out</p>
+            <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight">Every part of the house, from the ground up</h2>
+            <p className="mt-3 text-slate-400">The structure is designed from the loads of your building and the soil, so the quantities follow the real sizes, not a rule of thumb.</p>
+          </motion.div>
+          <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {FEATURES.map((f, i) => (
+              <motion.div key={f.title} {...fadeUp} transition={{ duration: 0.45, delay: (i % 3) * 0.08 }}
+                className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 hover:border-orange-500/40 hover:bg-white/[0.05] transition-colors">
+                <f.icon className="h-6 w-6 text-orange-400" />
+                <h3 className="mt-3 text-lg font-bold">{f.title}</h3>
+                <p className="mt-1.5 text-sm text-slate-400 leading-relaxed">{f.text}</p>
+              </motion.div>
+            ))}
+          </div>
         </div>
+      </section>
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-          <motion.h2 
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-5xl md:text-7xl font-black text-white mb-6"
-          >
-            Ready to Build<br/>Something <span className="text-primary">Strong?</span>
-          </motion.h2>
-          <motion.p 
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-xl text-white/80 mb-12"
-          >
-            Choose quality bricks, calculate your requirement, and get expert support for your project.
-          </motion.p>
-          
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            className="flex flex-col sm:flex-row justify-center gap-4"
-          >
-            <Link href="/calculator">
-              <button className="w-full sm:w-auto px-8 py-4 bg-primary hover:bg-[#F97316] text-white rounded-xl font-bold text-lg transition-all shadow-[0_4px_20px_0_rgba(240,90,0,0.4)]">
-                Calculate Bricks Now
-              </button>
-            </Link>
-            <Link href="/bulk-orders">
-              <button className="w-full sm:w-auto px-8 py-4 bg-white text-[#111827] hover:bg-gray-100 rounded-xl font-bold text-lg transition-all">
-                Get a Quote
-              </button>
-            </Link>
-            <Link href="/contact">
-              <button className="w-full sm:w-auto px-8 py-4 bg-transparent border border-white/20 hover:bg-white/10 text-white rounded-xl font-bold text-lg transition-all">
-                Contact A V M Bricks
-              </button>
-            </Link>
+      {/* ------------------------------------------------ MATERIALS */}
+      <section className="bg-slate-50 text-slate-900 py-20 lg:py-28">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center">
+          <motion.div {...fadeUp}>
+            <p className="text-sm font-bold text-orange-600 uppercase tracking-wider">Products & budget</p>
+            <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight">Know exactly what to buy</h2>
+            <p className="mt-3 text-slate-600 leading-relaxed">
+              One clear list for the whole building. Tap any material to see where it goes: footings, columns, beams, slabs, walls or plaster.
+              Enter your local rates and the budget updates.
+            </p>
+            <ul className="mt-6 space-y-3 text-sm text-slate-700">
+              {[
+                "Quantity and cost for each material, and the total",
+                "How the concrete is mixed for each part (bags, sand and jalli per m³)",
+                "Shuttering area, plywood sheets and props for one floor",
+                "Every assumption shown, so nothing is hidden",
+              ].map(t => <li key={t} className="flex items-start gap-2"><CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />{t}</li>)}
+            </ul>
+          </motion.div>
+
+          <motion.div {...fadeUp} className="rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+              <div className="font-bold">Materials for your house</div>
+              <span className="text-[11px] font-semibold text-slate-400">sample layout</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4">
+              {MATERIALS.map(m => (
+                <div key={m.name} className="p-4 border-b border-r border-slate-100 text-center">
+                  <div className="text-2xl">{m.icon}</div>
+                  <div className="mt-1.5 text-sm font-bold">{m.name}</div>
+                  <div className="text-[11px] text-slate-500">in {m.unit}</div>
+                </div>
+              ))}
+            </div>
+            <div className="px-5 py-4 bg-orange-50 flex items-center justify-between">
+              <span className="text-sm font-semibold text-orange-900">Total materials budget</span>
+              <span className="text-sm font-black text-orange-700">calculated for your plan</span>
+            </div>
           </motion.div>
         </div>
       </section>
 
+      {/* ------------------------------------------------ CTA */}
+      <section className="py-20 lg:py-24">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div {...fadeUp} className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-600 to-orange-700 p-10 sm:p-14 text-center">
+            <Hammer className="absolute -right-6 -bottom-6 h-40 w-40 text-white/10" />
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">Ready to plan your house?</h2>
+            <p className="mt-3 text-orange-100 max-w-xl mx-auto">Start with the size of your plot. You will see your building in 3D and its material list in a few minutes.</p>
+            <Link href="/calculator" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white text-orange-700 hover:bg-orange-50 px-7 py-3.5 font-bold transition-colors">
+              Start your estimate <ArrowRight className="h-5 w-5" />
+            </Link>
+          </motion.div>
+          <p className="mt-8 flex items-start justify-center gap-2 text-center text-xs text-slate-500 max-w-2xl mx-auto">
+            <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" />
+            Estimates are for planning and budgeting. Before construction, have the structural design checked and signed by a licensed structural engineer.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
