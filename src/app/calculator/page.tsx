@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from "framer-motion";
 import { CalculatorProvider } from "@/components/calculator/CalculatorContext";
 import CalculatorSettingsPanel from "@/components/calculator/CalculatorSettings";
@@ -17,35 +17,8 @@ function CalculatorContent() {
 
   return (
     <div className="bg-slate-50 min-h-screen">
-      {/* Page Header - Compact when in visual mode for maximum workspace */}
-      <div className={cn(
-        "bg-slate-900 text-white transition-all",
-        activeTab === 'visual' ? "pt-24 pb-4 md:pt-24 md:pb-5" : "pt-28 pb-14 md:pt-32 md:pb-18"
-      )}>
-        <div className={cn(
-          "mx-auto px-4 sm:px-6 lg:px-8 text-center",
-          activeTab === 'visual' ? "w-full max-w-none" : "max-w-7xl"
-        )}>
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <h1 className={cn(
-              "font-bold text-white tracking-tight",
-              activeTab === 'visual' ? "text-2xl md:text-3xl mb-1.5" : "text-4xl md:text-5xl mb-4"
-            )}>
-              Brick & Structural Calculator
-            </h1>
-            <p className={cn(
-              "text-slate-300 mx-auto",
-              activeTab === 'visual' ? "text-xs md:text-sm max-w-2xl" : "text-lg max-w-2xl"
-            )}>
-              Estimate bricks, RCC columns, footings, slabs, mortar, plaster, and comprehensive construction costs.
-            </p>
-          </motion.div>
-        </div>
-      </div>
+      {/* Dark band behind the (transparent) header; no page title */}
+      <div className="bg-slate-900 h-20 md:h-24" />
 
       <div className={cn(
         "w-full transition-all",
