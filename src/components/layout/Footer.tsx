@@ -13,9 +13,9 @@ export default function Footer() {
               <div className="bg-primary text-white p-1.5 rounded-lg">
                 <div className="h-5 w-5 font-bold flex justify-center items-center">A</div>
               </div>
-              <span className="font-bold text-xl tracking-wide flex items-center gap-1.5">
-                <span className="text-white">A V M</span>
-                <span className="text-primary">Bricks</span>
+              <span className="font-bold text-xl tracking-wide flex items-center gap-0">
+                <span className="text-white">Build</span>
+                <span className="text-primary">One</span>
               </span>
             </div>
             <p className="text-sm leading-relaxed mb-6">
@@ -42,7 +42,7 @@ export default function Footer() {
             <h3 className="text-white font-semibold mb-6">Quick Links</h3>
             <ul className="space-y-4 text-sm">
               <li><Link href="/products" className="hover:text-primary transition-colors">Products</Link></li>
-              <li><Link href="/calculator" className="hover:text-primary transition-colors">Brick Calculator</Link></li>
+              <li><Link href="/calculator" className="hover:text-primary transition-colors">3D & Material Cost Estimation</Link></li>
               <li><Link href="/bulk-orders" className="hover:text-primary transition-colors">Bulk Orders</Link></li>
               <li><Link href="/about" className="hover:text-primary transition-colors">About</Link></li>
             </ul>

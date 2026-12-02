@@ -22,7 +22,7 @@ export default function Navbar() {
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Products", href: "/products" },
-    { name: "Brick Calculator", href: "/calculator" },
+    { name: "3D & Material Cost Estimation", href: "/calculator" },
     { name: "Bulk Orders", href: "/bulk-orders" },
     { name: "About Us", href: "/about" },
   ];
@@ -43,9 +43,9 @@ export default function Navbar() {
             {/* Logo */}
             <div className="flex-shrink-0 flex items-center">
               <Link href="/" className="flex items-center gap-3 group">
-                <span className="font-black text-xl md:text-2xl tracking-wide flex items-center gap-1.5">
-                  <span className="text-white">A V M</span>
-                  <span className="text-primary">Bricks</span>
+                <span className="font-black text-xl md:text-2xl tracking-wide flex items-center gap-0">
+                  <span className="text-white">Build</span>
+                  <span className="text-primary">One</span>
                 </span>
               </Link>
             </div>
