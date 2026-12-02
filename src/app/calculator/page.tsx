@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from "framer-motion";
 import { CalculatorProvider } from "@/components/calculator/CalculatorContext";
@@ -44,8 +44,12 @@ function ModeSwitch({ activeTab, setActiveTab, compact }: { activeTab: string; s
 function CalculatorContent() {
   const { activeTab, setActiveTab } = useCalculator();
   // the header has an empty slot on wide screens: the switch is placed there
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setSlot(document.getElementById('header-slot')); }, []);
+  // (read after mount through an external store, so server and first client render agree)
+  const slot = useSyncExternalStore(
+    () => () => {},
+    () => document.getElementById('header-slot'),
+    () => null,
+  );
 
   return (
     <div className="bg-slate-50 min-h-screen">
