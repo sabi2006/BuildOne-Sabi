@@ -2,31 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
 
-/** Header: the BuildOne logo and the one page of the site, 3D & Material Cost Estimation. */
+/** Header: the BuildOne logo and the one page of the site, 3D & Material Cost Estimation. It is only at the top: it scrolls away with the page. */
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 10);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const isActive = pathname === "/calculator";
 
   return (
-    <header
-      className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-        scrolled
-          ? "bg-[#0F172A] shadow-[0_4px_30px_rgba(0,0,0,0.1)] py-4"
-          : "bg-transparent py-6"
-      }`}
-    >
+    <header className="absolute top-0 left-0 w-full z-50 bg-transparent py-6">
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent pointer-events-none -z-10" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative flex items-center justify-between gap-4">
@@ -50,6 +34,9 @@ export default function Navbar() {
               <div className={`absolute -bottom-1 left-0 right-0 h-[2px] bg-primary rounded-full transition-transform origin-left duration-300 ease-out ${isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`} />
             </Link>
           </nav>
+
+          {/* Empty slot at the right of the header: a page can put its own controls here (hidden on phones) */}
+          <div id="header-slot" className="hidden xl:flex items-center justify-end min-w-[1px]" />
         </div>
       </div>
     </header>

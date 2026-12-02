@@ -1,6 +1,7 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from "framer-motion";
 import { CalculatorProvider } from "@/components/calculator/CalculatorContext";
 import CalculatorSettingsPanel from "@/components/calculator/CalculatorSettings";
@@ -12,43 +13,52 @@ import { cn } from "@/lib/utils";
 
 import { useCalculator } from "@/components/calculator/CalculatorContext";
 
+/** Standard Calculator / AI Visual Estimator switch */
+function ModeSwitch({ activeTab, setActiveTab, compact }: { activeTab: string; setActiveTab: (t: 'standard' | 'visual') => void; compact?: boolean }) {
+  return (
+    <div className="inline-flex bg-gray-200/90 rounded-lg p-1 shadow-xs border border-gray-300" data-testid={compact ? 'mode-switch-header' : 'mode-switch-band'}>
+      <button
+        onClick={() => setActiveTab('standard')}
+        className={cn(
+          "px-4 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all flex items-center space-x-2 cursor-pointer whitespace-nowrap",
+          activeTab === 'standard' ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+        )}
+      >
+        <CalculatorIcon className="w-4 h-4" />
+        <span>Standard Calculator</span>
+      </button>
+      <button
+        onClick={() => setActiveTab('visual')}
+        className={cn(
+          "px-4 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all flex items-center space-x-2 cursor-pointer whitespace-nowrap",
+          activeTab === 'visual' ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+        )}
+      >
+        <ImageIcon className="w-4 h-4 text-orange-500" />
+        <span className="bg-gradient-to-r from-orange-500 to-red-500 bg-clip-text text-transparent font-bold">AI Visual Estimator</span>
+      </button>
+    </div>
+  );
+}
+
 function CalculatorContent() {
   const { activeTab, setActiveTab } = useCalculator();
+  // the header has an empty slot on wide screens: the switch is placed there
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById('header-slot')); }, []);
 
   return (
     <div className="bg-slate-50 min-h-screen">
-      {/* Dark band behind the (transparent) header; no page title */}
-      <div className="bg-slate-900 h-20 md:h-24" />
+      {/* Dark band behind the (transparent) header. The Standard / AI switch sits in the header on wide screens (portal into the header slot) and here on phones */}
+      <div className="bg-slate-900 pt-20 pb-3 xl:pb-0 xl:pt-0 xl:h-20 flex justify-center items-end">
+        <div className="xl:hidden"><ModeSwitch activeTab={activeTab} setActiveTab={setActiveTab} /></div>
+      </div>
+      {slot && createPortal(<ModeSwitch activeTab={activeTab} setActiveTab={setActiveTab} compact />, slot)}
 
       <div className={cn(
         "w-full transition-all",
-        activeTab === 'visual' ? "px-0 sm:px-1.5 lg:px-3 py-2 max-w-none" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12"
+        activeTab === 'visual' ? "px-0 sm:px-1.5 lg:px-3 py-2 max-w-none" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
       )}>
-        <div className={cn("flex justify-center", activeTab === 'visual' ? "mb-2.5" : "mb-12")}>
-          <div className="inline-flex bg-gray-200/90 rounded-lg p-1 shadow-xs border border-gray-300">
-            <button
-              onClick={() => setActiveTab('standard')}
-              className={cn(
-                "px-5 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all flex items-center space-x-2 cursor-pointer",
-                activeTab === 'standard' ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
-              )}
-            >
-              <CalculatorIcon className="w-4 h-4" />
-              <span>Standard Calculator</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('visual')}
-              className={cn(
-                "px-5 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all flex items-center space-x-2 cursor-pointer",
-                activeTab === 'visual' ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
-              )}
-            >
-              <ImageIcon className="w-4 h-4 text-orange-500" />
-              <span className="bg-gradient-to-r from-orange-500 to-red-500 bg-clip-text text-transparent font-bold">AI Visual Estimator</span>
-            </button>
-          </div>
-        </div>
-
         {activeTab === 'standard' ? (
           <motion.div
             initial={{ opacity: 0 }}
