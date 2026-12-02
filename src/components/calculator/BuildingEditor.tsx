@@ -9918,13 +9918,6 @@ isCustomSize: isSizeChange ? true : (changes.isCustomSize !== undefined ? change
         <div className="text-xs text-slate-500">
           Step 1 of 3: draw the plan (walls, doors, windows, columns). Next: see it in 3D, then the products & budget.
         </div>
-        <button
-          onClick={handleGenerate}
-          className="inline-flex items-center px-6 py-2.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white rounded-xl shadow-md hover:shadow-lg text-sm font-bold transition-all cursor-pointer active:scale-95 gap-2"
-        >
-          <span>Generate 3D Building Preview</span>
-          <span className="text-base font-bold">→</span>
-        </button>
       </div>
 
       {/* Confirmation Modal for Layout Mode Switching */}
