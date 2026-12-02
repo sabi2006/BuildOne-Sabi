@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- test builds loose project/model shapes */
 import { DEFAULT_BUILDING_CONFIG, BuildingConfig, CONCRETE_MIX_DATABASE } from './structuralCalculationService';
 import { rccMix, pccMix } from './concreteMix';
-import { calculateProject, calculateBuildingBOQ, DEFAULT_RCC_SLAB, DEFAULT_RCC_RING_BEAM } from './brickCalculator';
+import { calculateProject, calculateBuildingBOQ, DEFAULT_RCC_SLAB, DEFAULT_RCC_RING_BEAM, DEFAULT_PLASTER_CONFIG } from './brickCalculator';
 import { buildMaterialBudget } from './materialBudget';
 
 /**
@@ -21,7 +21,7 @@ const project = (cfg: Partial<BuildingConfig> = {}, floorsN = 2) => {
   return {
     walls: [{ id: 'w1', start: { x: 0, y: 0 }, end: { x: 40, y: 0 }, dimensions: { length: 40, height: 10, thickness: 9, unit: 'ft' }, openings: [] }],
     pillars: pts.map(([x, y], i) => ({ id: `c${i + 1}`, name: `C${i + 1}`, x, y, position: { x, y }, floorId: 'floor-0' })),
-    buildingModel: { buildingConfig: config, buildingLength: 40, buildingWidth: 30, buildingUnit: 'ft', floors, roofSlab: { ...DEFAULT_RCC_SLAB, enabled: true } } as any,
+    buildingModel: { buildingConfig: config, buildingLength: 40, buildingWidth: 30, buildingUnit: 'ft', floors, roofSlab: { ...DEFAULT_RCC_SLAB, enabled: true }, plaster: { ...DEFAULT_PLASTER_CONFIG, enabled: true } } as any,
   } as any;
 };
 

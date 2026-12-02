@@ -1275,7 +1275,7 @@ export function StructuralConfigModal({
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">Plastering</label>
                       <select data-testid="plaster-mode" className="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white text-slate-900"
                         value={mode} onChange={e => setPs({ mode: e.target.value as 'standard' | 'editor' | 'none' })}>
-                        <option value="standard">Standard plaster for the whole building</option>
+                        <option value="standard">Standard thickness and mix (when Plaster Finish is ON)</option>
                         <option value="editor">Use the 2D editor plaster settings</option>
                         <option value="none">No plaster</option>
                       </select>
@@ -1307,7 +1307,7 @@ export function StructuralConfigModal({
                       </div>
                     )}
                     <p className="text-[11px] text-slate-500">
-                      Usual practice: inside walls 12 mm 1:6, outside walls 15 mm 1:4 (two coats where needed), RCC faces 6 mm 1:4, ceiling 6 mm 1:3. Areas come from the 2D plan (openings deducted); the 3D view and the products page show the same plaster.
+                      The Plaster Finish switch in the 2D plan turns plaster on or off for the whole building (3D and estimate). Usual practice: inside walls 12 mm 1:6, outside walls 15 mm 1:4 (two coats where needed), RCC faces 6 mm 1:4, ceiling 6 mm 1:3. Areas come from the 2D plan (openings deducted); the 3D view and the products page show the same plaster.
                     </p>
                   </div>
                 );

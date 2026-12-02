@@ -12,18 +12,18 @@ const wall: Wall = { id: 'w', name: 'W', dimensions: { length: 20, height: 10, t
 const model = (plasterSpec?: any, extra: any = {}) => ({
   buildingLength: 20, buildingWidth: 20, buildingUnit: 'ft' as const,
   buildingConfig: { ...DEFAULT_BUILDING_CONFIG, plasterSpec },
-  floors: [{ id: 'floor-0', name: 'Ground Floor', level: 0, height: 10, unit: 'ft' as const, externalWalls: [wall], internalWalls: [], plaster: { ...DEFAULT_PLASTER_CONFIG } }],
-  plaster: { ...DEFAULT_PLASTER_CONFIG }, // the editor's plaster is OFF: the standard plaster must not depend on it
+  floors: [{ id: 'floor-0', name: 'Ground Floor', level: 0, height: 10, unit: 'ft' as const, externalWalls: [wall], internalWalls: [] }],
+  plaster: { ...DEFAULT_PLASTER_CONFIG, enabled: true }, // the Plaster Finish switch of the 2D editor is ON
   ...extra,
 });
 const est = (m: any) => calculatePlasterEstimate({ walls: [], buildingModel: m }, settings, 'ft');
 const wallArea = 20 * FT * 10 * FT;     // one face of the wall, m²
 const plan = 20 * FT * 20 * FT;         // ceiling of the floor, m²
 
-describe('Standard plaster (default when the building has a Structural Config)', () => {
+describe('Standard plaster (the Plaster Finish switch is ON and the building has a Structural Config)', () => {
   const e = est(model());
 
-  it('is on by default even though the editor plaster is off', () => {
+  it('is on when the Plaster Finish switch is on', () => {
     expect(resolvePlasterConfig(model() as any).mode).toBe('standard');
     expect(e.enabled).toBe(true);
   });
@@ -48,6 +48,30 @@ describe('Standard plaster (default when the building has a Structural Config)',
   it('totals include the ceiling', () => {
     expect(e.totalNetPlasterAreaSqM).toBeCloseTo(e.inner.netAreaSqM + e.outer.netAreaSqM + e.rcc.netAreaSqM + e.rccSideBeam.netAreaSqM + e.ceiling.netAreaSqM, 3);
     expect(e.totalCementExactBags).toBeCloseTo(e.inner.cementExactBags + e.outer.cementExactBags + e.rcc.cementExactBags + e.rccSideBeam.cementExactBags + e.ceiling.cementExactBags, 3);
+  });
+});
+
+describe('The Plaster Finish switch decides: ON = plaster, OFF = no plaster', () => {
+  it('switch OFF (the default): no plaster at all, in the estimate and in the resolved 3D settings', () => {
+    const off = model(undefined, { plaster: { ...DEFAULT_PLASTER_CONFIG } });
+    const e = est(off);
+    expect(e.enabled).toBe(false);
+    expect(e.totalNetPlasterAreaSqM).toBe(0);
+    expect(e.totalCementBags).toBe(0);
+    const r = resolvePlasterConfig(off as any);
+    expect(r.enabled).toBe(false);
+    expect([r.inner.enabled, r.outer.enabled, r.rcc.enabled, r.rccSideBeam.enabled, r.ceilingCfg.enabled]).toEqual([false, false, false, false, false]);
+  });
+  it('switch ON: every surface is on in the resolved 3D settings and in the estimate', () => {
+    const r = resolvePlasterConfig(model() as any);
+    expect([r.enabled, r.inner.enabled, r.outer.enabled, r.rcc.enabled, r.rccSideBeam.enabled, r.ceilingCfg.enabled]).toEqual([true, true, true, true, true, true]);
+    expect(est(model()).totalNetPlasterAreaSqM).toBeGreaterThan(0);
+  });
+  it("a floor's own switch OFF removes that floor's plaster, ceiling included", () => {
+    const m: any = model(undefined, { floors: [{ id: 'floor-0', name: 'G', level: 0, height: 10, unit: 'ft', externalWalls: [wall], internalWalls: [], plaster: { ...DEFAULT_PLASTER_CONFIG, enabled: false } }] });
+    const e = est(m);
+    expect(e.totalNetPlasterAreaSqM).toBe(0);
+    expect(e.ceiling.netAreaSqM).toBe(0);
   });
 });
 

@@ -4147,16 +4147,19 @@ export function resolvePlasterConfig(model: BuildingModel | undefined, floor?: F
   const surf = (b: PlasterSurfaceConfig | undefined, sp: { thicknessMm?: number; ratio?: string } | undefined, d: { thicknessMm: number; ratio: string }, enabled: boolean): PlasterSurfaceConfig =>
     ({ ...(b || DEFAULT_PLASTER_CONFIG.rcc), enabled, thickness: sp?.thicknessMm ?? d.thicknessMm, unit: 'mm', mixRatio: sp?.ratio ?? d.ratio });
   // the 2D editor has no ceiling setting: in editor mode the ceiling is plastered only when the Structural Config says so
-  const ceilingOn = mode === 'standard' ? spec?.ceiling?.enabled !== false : mode === 'editor' && spec?.ceiling?.enabled === true;
+  // The Plaster Finish switch of the 2D editor (model.plaster.enabled, and the floor's own switch) decides whether there is plaster at all:
+  // ON → plaster in the estimate and in 3D, OFF → none. The standard plaster only supplies the thickness and mix of each surface.
+  const switchedOn = model?.plaster?.enabled === true && floor?.plaster?.enabled !== false;
+  const ceilingOn = mode === 'standard' ? switchedOn && spec?.ceiling?.enabled !== false : mode === 'editor' && spec?.ceiling?.enabled === true;
   const ceilingCfg = surf(DEFAULT_PLASTER_CONFIG.rcc, spec?.ceiling, STANDARD_PLASTER.ceiling, ceilingOn);
   if (mode === 'none') return { ...g, enabled: false, mode, ceilingCfg };
   if (mode === 'editor') return { ...g, ...(floor?.plaster || {}), mode, ceilingCfg };
   return {
-    ...g, enabled: true, scope: 'both', rccColumnsEnabled: true, rccBeamsEnabled: true,
-    inner: surf(g.inner, spec?.inner, STANDARD_PLASTER.inner, true),
-    outer: surf(g.outer, spec?.outer, STANDARD_PLASTER.outer, true),
-    rcc: surf(g.rcc, spec?.rcc, STANDARD_PLASTER.rcc, true),
-    rccSideBeam: surf(g.rccSideBeam, spec?.rcc, STANDARD_PLASTER.rcc, true),
+    ...g, enabled: switchedOn, scope: 'both', rccColumnsEnabled: true, rccBeamsEnabled: true,
+    inner: surf(g.inner, spec?.inner, STANDARD_PLASTER.inner, switchedOn),
+    outer: surf(g.outer, spec?.outer, STANDARD_PLASTER.outer, switchedOn),
+    rcc: surf(g.rcc, spec?.rcc, STANDARD_PLASTER.rcc, switchedOn),
+    rccSideBeam: surf(g.rccSideBeam, spec?.rcc, STANDARD_PLASTER.rcc, switchedOn),
     mode, ceilingCfg,
   };
 }
@@ -4215,7 +4218,7 @@ export const calculatePlasterEstimate = (
     const floorPlasterConfig: PlasterConfig = plasterMode === 'editor' ? { ...globalPlasterConfig, ...(floor.plaster || {}) } : globalPlasterConfig;
 
     const isFloorEnabled = plasterMode === 'none' ? false
-      : plasterMode === 'standard' ? true
+      : plasterMode === 'standard' ? (model?.plaster?.enabled === true && floor.plaster?.enabled !== false)
       : (globalPlasterConfig.enabled !== false && floorPlasterConfig.enabled !== false) || (floor.plaster?.enabled === true);
     const wallOv = (w: Wall) => (plasterMode === 'editor' ? w.plasterOverrides : undefined);
 
@@ -4385,7 +4388,7 @@ export const calculatePlasterEstimate = (
       `${floor.name} Ceiling Plaster`,
       plasterMode !== 'none' ? planL * planW : 0,
       0,
-      resolvedGlobal.ceilingCfg,
+      { ...resolvedGlobal.ceilingCfg, enabled: resolvedGlobal.ceilingCfg.enabled && (plasterMode !== 'standard' || isFloorEnabled) },
       estimationParams
     );
 

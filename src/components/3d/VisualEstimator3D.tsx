@@ -1419,6 +1419,14 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
   const [showRccSideBeamPlaster, setShowRccSideBeamPlaster] = useState(plasterOn && (effPlaster.rccSideBeam?.enabled ?? false));
   const [showCeilingPlaster, setShowCeilingPlaster] = useState(effPlaster.ceilingCfg.enabled);
   const ceilingPlasterM = Math.max(0.003, toMetersPlaster(effPlaster.ceilingCfg.thickness, effPlaster.ceilingCfg.unit));
+  // the Plaster Finish switch (2D editor / Structural Config) decides: turning it on shows the plaster, turning it off hides it
+  useEffect(() => {
+    setShowInnerPlaster(plasterOn && (effPlaster.inner?.enabled ?? false));
+    setShowOuterPlaster(plasterOn && (effPlaster.outer?.enabled ?? false));
+    setShowRccPlaster(plasterOn && (effPlaster.rcc?.enabled ?? false));
+    setShowRccSideBeamPlaster(plasterOn && (effPlaster.rccSideBeam?.enabled ?? false));
+    setShowCeilingPlaster(effPlaster.ceilingCfg.enabled);
+  }, [plasterOn, effPlaster.mode, effPlaster.inner?.enabled, effPlaster.outer?.enabled, effPlaster.rcc?.enabled, effPlaster.rccSideBeam?.enabled, effPlaster.ceilingCfg.enabled]);
   const [plasterXRay, setPlasterXRay] = useState(false);
 
   useEffect(() => {
