@@ -211,6 +211,8 @@ export interface BuildingConfig {
   pccGrade?: 'M5' | 'M7.5' | 'M10' | 'M15';
   /** Brickwork mortar, cement:sand by volume (default 1:5) */
   masonryMortarRatio?: string;
+  /** Cement mortar finish of the ground floor (25 mm over 75 mm of P.C.C.-mix concrete), cement:sand by volume (default 1:4) */
+  groundFloorFinishRatio?: string;
   /**
    * Plastering of the whole building. 'standard' (default): every wall face, RCC column and beam face and the ceilings are plastered with the
    * thicknesses / mixes below; 'editor': the 2D editor's plaster settings per floor and wall; 'none': no plaster.

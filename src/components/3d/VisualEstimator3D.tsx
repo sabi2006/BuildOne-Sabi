@@ -2502,8 +2502,8 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
             <directionalLight position={[-15, 15, -10]} intensity={0.5} />
             
             <group position={[centerX, 0, centerZ]}>
-              {/* Foundation Plinth Base Slab */}
-              {showFloorSlab && (
+              {/* Placeholder plinth plate: only when the designed ground floor (concrete + cement finish) is not drawn */}
+              {showFloorSlab && !detailedGeometry?.boxes.some(b => b.kind === 'floor') && (
                 <mesh position={[toM(model.buildingLength) / 2, -0.05, -toM(model.buildingWidth) / 2]} receiveShadow renderOrder={isRebarActive ? 2 : 1}>
                   <boxGeometry args={[toM(model.buildingLength) + 0.2, 0.1, toM(model.buildingWidth) + 0.2]} />
                   <meshStandardMaterial 
@@ -2527,6 +2527,7 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
                   soilColor={({ dense_sand_gravel: '#b45309', loose_sand: '#eab308', stiff_clay: '#9a3412', soft_clay: '#78716c', black_cotton: '#1c1917', made_up_fill: '#57534e', rock: '#334155' } as Record<string, string>)[model.buildingConfig?.soilClassification || 'dense_sand_gravel'] || '#b45309'}
                   showRebar={showFootingRebar}
                   finish={model.buildingConfig?.foundationDetails?.finish}
+                  showFloor={showFloorSlab}
                   showLabels={showPillarLabels}
                   isConcreteSolid={isConcreteSolid}
                   isGhosted={isGhosted}

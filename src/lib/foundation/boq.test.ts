@@ -91,7 +91,9 @@ describe('Detailed foundation replaces the legacy foundation quantities (no base
     expect(cd.sourceBreakdown!.pcc).toBeCloseTo(fb.quantities.pccM3, 1);
     expect(cd.sourceBreakdown!.footings).toBeCloseTo(fb.quantities.foundationRccM3, 1);
     const others = (cp.columns ?? 0) + (cp.beams ?? 0) + (cp.slabs ?? 0);
-    expect(cd.quantity).toBeCloseTo(others + fb.quantities.pccM3 + fb.quantities.foundationRccM3, 1);
+    // + the ground floor concrete (the P.C.C. mix) laid on the plinth filling
+    expect(cd.sourceBreakdown!.groundFloor).toBeCloseTo(fb.quantities.floorConcreteM3, 1);
+    expect(cd.quantity).toBeCloseTo(others + fb.quantities.pccM3 + fb.quantities.foundationRccM3 + fb.quantities.floorConcreteM3, 1);
   });
 
   it('other categories are identical to the legacy BOQ', () => {

@@ -1225,7 +1225,7 @@ export function StructuralConfigModal({
               {/* How the concrete and mortar are mixed (drives cement, sand, jalli and water of the BOQ) */}
               <div data-testid="mixing-inputs" className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-3">
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">How the concrete and mortar are mixed</label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <label className="text-xs font-semibold text-slate-700">Batching of structural concrete
                     <select data-testid="concrete-batching" className="mt-1 w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white text-slate-900"
                       value={localConfig.concreteBatching ?? ''}
@@ -1243,6 +1243,13 @@ export function StructuralConfigModal({
                       <option value="M7.5">M7.5 · 1:4:8</option>
                       <option value="M10">M10 · 1:3:6</option>
                       <option value="M15">M15 · 1:2:4</option>
+                    </select>
+                  </label>
+                  <label className="text-xs font-semibold text-slate-700">Ground floor cement finish (25 mm)
+                    <select data-testid="floor-finish-mortar" className="mt-1 w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white text-slate-900"
+                      value={localConfig.groundFloorFinishRatio ?? '1:4'}
+                      onChange={e => setLocalConfig(prev => ({ ...prev, groundFloorFinishRatio: e.target.value }))}>
+                      {['1:3', '1:4', '1:5', '1:6'].map(r => <option key={r} value={r}>{r}</option>)}
                     </select>
                   </label>
                   <label className="text-xs font-semibold text-slate-700">Brickwork mortar (cement : sand)

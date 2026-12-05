@@ -2375,6 +2375,9 @@ export interface BOQProductItem {
     plaster?: number;
     bedding?: number;
     plinthFill?: number;
+    /** ground floor: concrete (concrete product) and cement finish mortar (cement, sand, mortar products) */
+    groundFloor?: number;
+    floorFinish?: number;
     sandBackfill?: number;
     concrete?: number;
     total?: number;
@@ -4712,7 +4715,11 @@ export function calculateBuildingBOQ(params: {
   const useFbFoundation = !!fbq && fbq.hasQuantities && fbq.foundationComplete;
   const useFbBasement = !!fbq && fbq.basementEnabled && fbq.basementComplete && fbq.basementRccM3 > 0;
   const basementRccM3 = useFbBasement ? fbq!.basementRccM3 : 0;
-  const pccM3 = useFbFoundation ? fbq!.pccM3 : (s ? (s.totalPccM3 || 0) : (params.foundationEstimate ? (params.foundationEstimate.totalPccVolumeM3 || 0) : 0));
+  const pccBaseM3 = useFbFoundation ? fbq!.pccM3 : (s ? (s.totalPccM3 || 0) : (params.foundationEstimate ? (params.foundationEstimate.totalPccVolumeM3 || 0) : 0));
+  // ground floor on the plinth filling: concrete (the P.C.C. mix) is added to the P.C.C. volume; its cement finish is a mortar (below)
+  const floorConcreteM3 = fbq && !fbq.basementEnabled ? fbq.floorConcreteM3 : 0;
+  const floorFinishWetM3 = fbq && !fbq.basementEnabled ? fbq.floorFinishM3 : 0;
+  const pccM3 = pccBaseM3 + floorConcreteM3;
   const footingRccM3 = useFbFoundation ? fbq!.foundationRccM3 : (s ? (s.totalFootingRccM3 || 0) : (params.foundationEstimate ? (params.foundationEstimate.totalFootingRccVolumeM3 || 0) : 0));
   const columnRccM3 = s ? (s.totalColumnRccM3 || 0) : (bModel?.pillars ? bModel.pillars.reduce((sum, p) => sum + calculatePillarMetrics(p).volume, 0) : 0);
   const beamRccM3 = s ? (s.totalBeamRccM3 || 0) : 0;
@@ -4777,6 +4784,13 @@ export function calculateBuildingBOQ(params: {
   const plasterSandCft = plasterEnabled ? (plaster.totalSandCft || 0) * sandBulk : 0;
   const plasterWetMortarM3 = plasterEnabled ? (plaster.totalWetVolumeM3 || 0) : 0;
 
+  // 5b. Ground floor cement finish: mortar by volume (dry volume 1.33 per m³ wet; cement 1440 kg/m³; sand with the bulking set in the rates)
+  const [finC, finS] = (bConfig.groundFloorFinishRatio || '1:4').split(':').map(Number);
+  const finSum = (finC || 1) + (finS || 4);
+  const floorFinishDryM3 = floorFinishWetM3 * 1.33;
+  const floorFinishCementBags = (floorFinishDryM3 * ((finC || 1) / finSum) * 1440) / 50;
+  const floorFinishSandCft = floorFinishDryM3 * ((finS || 4) / finSum) * 35.3147 * sandBulk;
+
   // 6. Steel & Binding Wire
   const footingSteelKg = useFbFoundation ? fbq!.foundationSteelKg : (s ? s.pillarsCalculations.reduce((sum, c) => sum + (c.footingSteelKg || 0), 0) : (params.foundationEstimate?.totalSteelKg || 0));
   const basementSteelKg = useFbBasement ? fbq!.basementSteelKg : 0;
@@ -4796,10 +4810,10 @@ export function calculateBuildingBOQ(params: {
   const bindingWireKg = Math.round(totalSteelKg * bindingWireFactor * 10) / 10;
 
   // 7. Aggregate 8 Construction Products
-  const totalCementBags = concreteCementBags + masonryCementBags + plasterCementBags;
+  const totalCementBags = concreteCementBags + masonryCementBags + plasterCementBags + Math.ceil(floorFinishCementBags);
   const cementAmount = Math.round(totalCementBags * cementRate);
 
-  const totalSandCft = Math.round((footingBedSandCft + plinthSandCft + sandBackfillCft + concreteFineAggCft + masonrySandCft + plasterSandCft) * 10) / 10;
+  const totalSandCft = Math.round((footingBedSandCft + plinthSandCft + sandBackfillCft + concreteFineAggCft + masonrySandCft + plasterSandCft + floorFinishSandCft) * 10) / 10;
   const totalSandM3 = Math.round((totalSandCft / 35.3147) * 100) / 100;
   const sandAmount = Math.round(totalSandCft * sandRate);
 
@@ -4816,11 +4830,11 @@ export function calculateBuildingBOQ(params: {
     ? Math.round(((concreteCementBags * cementRate) + (concreteFineAggCft * sandRate) + (concreteCoarseAggCft * aggregateRate)) / totalConcreteM3)
     : 0;
 
-  const totalMortarM3 = Math.round((masonryWetMortarM3 + plasterWetMortarM3) * 100) / 100;
+  const totalMortarM3 = Math.round((masonryWetMortarM3 + plasterWetMortarM3 + floorFinishWetM3) * 100) / 100;
   const totalMortarCft = Math.round(totalMortarM3 * 35.3147 * 10) / 10;
   const mortarAmount = Math.round(totalMortarM3 * mortarRate);
   const derivedMortarRate = totalMortarM3 > 0
-    ? Math.round((((masonryCementBags + plasterCementBags) * cementRate) + ((masonrySandCft + plasterSandCft) * sandRate)) / totalMortarM3)
+    ? Math.round((((masonryCementBags + plasterCementBags + floorFinishCementBags) * cementRate) + ((masonrySandCft + plasterSandCft + floorFinishSandCft) * sandRate)) / totalMortarM3)
     : 0;
 
   const products: BOQProductItem[] = [
@@ -4837,7 +4851,8 @@ export function calculateBuildingBOQ(params: {
       sourceBreakdown: {
         concrete: concreteCementBags,
         masonry: masonryCementBags,
-        plaster: plasterCementBags
+        plaster: plasterCementBags,
+        floorFinish: Math.round(floorFinishCementBags * 10) / 10
       }
     },
     {
@@ -4857,6 +4872,7 @@ export function calculateBuildingBOQ(params: {
         plinthFill: Math.round(plinthSandCft * 10) / 10,
         sandBackfill: Math.round(sandBackfillCft * 10) / 10,
         concrete: Math.round(concreteFineAggCft * 10) / 10,
+        floorFinish: Math.round(floorFinishSandCft * 10) / 10,
         masonry: Math.round(masonrySandCft * 10) / 10,
         plaster: Math.round(plasterSandCft * 10) / 10
       }
@@ -4940,7 +4956,8 @@ export function calculateBuildingBOQ(params: {
       category: 'composite_product',
       description: 'Total concrete volume across Substructure, Columns, Beams & Slabs',
       sourceBreakdown: {
-        pcc: Math.round(pccM3 * 100) / 100,
+        pcc: Math.round(pccBaseM3 * 100) / 100,
+        groundFloor: Math.round(floorConcreteM3 * 100) / 100,
         footings: Math.round(footingRccM3 * 100) / 100,
         basement: Math.round(basementRccM3 * 100) / 100,
         columns: Math.round(columnRccM3 * 100) / 100,
@@ -4963,7 +4980,8 @@ export function calculateBuildingBOQ(params: {
       description: 'Wet mixed cement-sand mortar for brickwork joints and wall plastering',
       sourceBreakdown: {
         masonry: Math.round(masonryWetMortarM3 * 100) / 100,
-        plaster: Math.round(plasterWetMortarM3 * 100) / 100
+        plaster: Math.round(plasterWetMortarM3 * 100) / 100,
+        floorFinish: Math.round(floorFinishWetM3 * 100) / 100
       }
     }
   ];

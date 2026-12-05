@@ -9,7 +9,7 @@
 
 import type { FoundationBasementIntegration } from './integration';
 import type { FoundationElementResult } from './foundationDesignService';
-import { footingBelowBasement } from './geometry3d';
+import { footingBelowBasement, FLOOR_CONCRETE_M, FLOOR_FINISH_M } from './geometry3d';
 
 export interface SectionLayer {
   id: 'pcc' | 'footing' | 'pedestal' | 'fill' | 'flooring' | 'dpc' | 'bpcc' | 'slab' | 'sandbed';
@@ -39,7 +39,7 @@ export interface FoundationSection {
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100 + 0; // + 0 turns -0 into 0
-export const FLOORING_THICKNESS_M = 0.1;
+export const FLOORING_THICKNESS_M = FLOOR_CONCRETE_M + FLOOR_FINISH_M;
 export const DPC_THICKNESS_M = 0.04;
 export const PCC_PROJECTION_M = 0.1;
 
@@ -91,7 +91,7 @@ export function buildFoundationSection(design: FoundationBasementIntegration): F
     layers.push({ id: 'fill', label: 'Sand filling', topM: r2(-FLOORING_THICKNESS_M), bottomM: r2(-plinthH), designed: false });
   }
   if (!basement) {
-    layers.push({ id: 'flooring', label: 'Flooring (PCC + finish)', topM: 0, bottomM: r2(-FLOORING_THICKNESS_M), designed: false });
+    layers.push({ id: 'flooring', label: 'Ground floor (concrete 75 + cement finish 25 mm)', topM: 0, bottomM: r2(-FLOORING_THICKNESS_M), designed: false });
     layers.push({ id: 'dpc', label: 'D.P.C.', topM: DPC_THICKNESS_M, bottomM: 0, designed: false });
   }
 
@@ -114,7 +114,7 @@ export function buildFoundationSection(design: FoundationBasementIntegration): F
     ...(!basement ? [
       'Cast the plinth beam on the pedestals at the plinth level, and lay the damp-proof course (D.P.C.) on it under the brick wall.',
       ...(plinthH > FLOORING_THICKNESS_M + 0.05 ? [`Fill the plinth with sand, ${Math.round((plinthH - FLOORING_THICKNESS_M) * 1000)} mm from G.L. up to the underside of the flooring, in layers, watered and compacted.`] : []),
-      `Cast the flooring (PCC ${Math.round(FLOORING_THICKNESS_M * 1000)} mm) at the plinth level, then start the brick wall above the D.P.C.`,
+      `Cast the ground floor on the sand filling: plain concrete ${Math.round(FLOOR_CONCRETE_M * 1000)} mm (the P.C.C. mix, no steel) and a ${Math.round(FLOOR_FINISH_M * 1000)} mm cement mortar finish on top, up to the plinth level; then start the brick wall above the D.P.C.`,
     ] : []),
   ];
   notes.push('Footing, base concrete and pedestal come from the design. The sand bed, sand filling, flooring and D.P.C. thicknesses are drawing conventions (not designed or checked), and the plinth beam is shown in the 3D view and designed with the frame beams.');

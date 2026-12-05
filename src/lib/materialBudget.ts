@@ -100,6 +100,8 @@ export interface MaterialBudgetInput {
   plaster?: PlasterEstimate;
   /** Brickwork mortar cement:sand, for the label (e.g. '1:5') */
   masonryRatio?: string;
+  /** Ground floor cement finish cement:sand, for the label (default '1:4') */
+  floorFinishRatio?: string;
   /** Formwork rate per m² (default 350, as the BOQ) */
   formworkRatePerM2?: number;
   /** Optional rates for the products that have no BOQ rate */
@@ -121,6 +123,8 @@ const PLACE = {
   bedding: 'Sand bed under the P.C.C.',
   sandBackfill: 'Sand backfill of the footing pits',
   plinthFill: 'Sand filling of the plinth',
+  groundFloor: 'Ground floor concrete',
+  floorFinish: 'Ground floor cement finish',
 } as const;
 
 export function buildMaterialBudget(input: MaterialBudgetInput): MaterialBudget {
@@ -128,7 +132,7 @@ export function buildMaterialBudget(input: MaterialBudgetInput): MaterialBudget 
   const { rcc, pcc } = boq.mixes;
   const prod = (id: BOQProductItem['id']) => boq.products.find(p => p.id === id);
   const conc = prod('concrete')?.sourceBreakdown ?? {};
-  const vol = { pcc: conc.pcc ?? 0, footings: conc.footings ?? 0, basement: conc.basement ?? 0, columns: conc.columns ?? 0, beams: conc.beams ?? 0, slabs: conc.slabs ?? 0 };
+  const vol = { pcc: conc.pcc ?? 0, groundFloor: conc.groundFloor ?? 0, footings: conc.footings ?? 0, basement: conc.basement ?? 0, columns: conc.columns ?? 0, beams: conc.beams ?? 0, slabs: conc.slabs ?? 0 };
   const rccPlaces = ['footings', 'basement', 'columns', 'beams', 'slabs'] as const;
   const keep = (u: BudgetUse[]) => u.filter(x => x.quantity > 0);
   const notes: string[] = [];
@@ -146,7 +150,9 @@ export function buildMaterialBudget(input: MaterialBudgetInput): MaterialBudget 
 
   const cementUses = keep([
     { place: PLACE.pcc, quantity: r(bags(vol.pcc * pcc.cementKg), 1) },
+    { place: PLACE.groundFloor, quantity: r(bags(vol.groundFloor * pcc.cementKg), 1) },
     ...rccPlaces.map(k => ({ place: PLACE[k], quantity: r(bags(vol[k] * rcc.cementKg), 1) })),
+    { place: PLACE.floorFinish, quantity: r(cementSrc.floorFinish ?? 0, 1) },
     { place: PLACE.masonry, quantity: r(cementSrc.masonry ?? 0, 1) },
     { place: PLACE.plaster, quantity: r(cementSrc.plaster ?? 0, 1) },
   ]);
@@ -155,12 +161,15 @@ export function buildMaterialBudget(input: MaterialBudgetInput): MaterialBudget 
     { place: PLACE.plinthFill, quantity: r(sandSrc.plinthFill ?? 0, 1), note: 'compacted volume × 1.15' },
     { place: PLACE.sandBackfill, quantity: r(sandSrc.sandBackfill ?? 0, 1), note: 'compacted volume × 1.15' },
     { place: PLACE.pcc, quantity: r(sandCftOf(vol.pcc * pcc.sandKg), 1) },
+    { place: PLACE.groundFloor, quantity: r(sandCftOf(vol.groundFloor * pcc.sandKg), 1) },
+    { place: PLACE.floorFinish, quantity: r(sandSrc.floorFinish ?? 0, 1) },
     ...rccPlaces.map(k => ({ place: PLACE[k], quantity: r(sandCftOf(vol[k] * rcc.sandKg), 1) })),
     { place: PLACE.masonry, quantity: r(sandSrc.masonry ?? 0, 1) },
     { place: PLACE.plaster, quantity: r(sandSrc.plaster ?? 0, 1) },
   ]);
   const jalliUses = keep([
     { place: `${PLACE.pcc} (40 mm)`, quantity: r(jalliCftOf(vol.pcc * pcc.jalliKg), 1) },
+    { place: `${PLACE.groundFloor} (20 mm)`, quantity: r(jalliCftOf(vol.groundFloor * pcc.jalliKg), 1) },
     ...rccPlaces.map(k => ({ place: `${PLACE[k]} (20 mm)`, quantity: r(jalliCftOf(vol[k] * rcc.jalliKg), 1) })),
   ]);
   const steelKg = steelP?.quantity ?? 0;
@@ -173,6 +182,8 @@ export function buildMaterialBudget(input: MaterialBudgetInput): MaterialBudget 
 
   const waterUses = keep([
     { place: PLACE.pcc, quantity: r(vol.pcc * pcc.waterL) },
+    { place: PLACE.groundFloor, quantity: r(vol.groundFloor * pcc.waterL) },
+    { place: PLACE.floorFinish, quantity: r((cementSrc.floorFinish ?? 0) * CEMENT_BAG_KG * 0.5) },
     ...rccPlaces.map(k => ({ place: PLACE[k], quantity: r(vol[k] * rcc.waterL) })),
     { place: PLACE.masonry, quantity: r((cementSrc.masonry ?? 0) * CEMENT_BAG_KG * 0.5) },
     { place: PLACE.plaster, quantity: r(input.plaster?.enabled ? input.plaster.totalWaterLitres : (cementSrc.plaster ?? 0) * CEMENT_BAG_KG * 0.5) },
@@ -206,10 +217,16 @@ export function buildMaterialBudget(input: MaterialBudgetInput): MaterialBudget 
     mixPlaces.push({ place, kind: 'concrete', mix, volumeM3: r(v, 2), cementBags: r(bags(v * m.cementKg), 1), sandCft: r(sandCftOf(v * m.sandKg), 1), jalliCft: r(jalliCftOf(v * m.jalliKg), 1), waterL: r(v * m.waterL), steelKg: r(steel, 1) });
   };
   addConcrete(PLACE.pcc, pccLabel, vol.pcc, pcc, 0);
+  addConcrete(PLACE.groundFloor, `${pccLabel} · 75 mm, no steel`, vol.groundFloor, pcc, 0);
   for (const k of rccPlaces) addConcrete(PLACE[k], rccLabel, vol[k], rcc, steelByPlace[k]);
   const masonryBags = cementSrc.masonry ?? 0, plasterBags = cementSrc.plaster ?? 0;
   const mortarM3 = prod('mortar')?.sourceBreakdown ?? {};
   if (masonryBags > 0) mixPlaces.push({ place: PLACE.masonry, kind: 'mortar', mix: `mortar ${input.masonryRatio ?? '1:5'} by volume`, volumeM3: r(mortarM3.masonry ?? 0, 2), cementBags: r(masonryBags, 1), sandCft: r(sandSrc.masonry ?? 0, 1), jalliCft: 0, waterL: r(masonryBags * CEMENT_BAG_KG * 0.5), steelKg: 0 });
+  const ffBags = cementSrc.floorFinish ?? 0;
+  if (ffBags > 0) {
+    const mm = prod('mortar')?.sourceBreakdown ?? {};
+    mixPlaces.push({ place: PLACE.floorFinish, kind: 'mortar', mix: `cement mortar ${input.floorFinishRatio ?? '1:4'} · 25 mm`, volumeM3: r(mm.floorFinish ?? 0, 2), cementBags: r(ffBags, 1), sandCft: r(sandSrc.floorFinish ?? 0, 1), jalliCft: 0, waterL: r(ffBags * CEMENT_BAG_KG * 0.5), steelKg: 0 });
+  }
   const pl = input.plaster;
   const plasterSurfaces = pl?.enabled ? ([
     ['Plaster: inside walls', pl.inner], ['Plaster: outside walls', pl.outer], ['Plaster: RCC columns', pl.rcc],
@@ -233,6 +250,7 @@ export function buildMaterialBudget(input: MaterialBudgetInput): MaterialBudget 
     `Lean concrete (P.C.C.): ${pcc.grade}, ${pcc.label}. ${pcc.note}`,
     'Batching by volume: 1 bag of cement = 50 kg = 34.7 litres = about 1.22 cft (cement 1440 kg/m³); the dry volume of the materials is 1.54 m³ for every 1 m³ of wet concrete (1.33 for mortar), so a 1:1.5:3 mix gives about 8 bags, 14.8 cft sand and 29.7 cft jalli per m³.',
     'Water is the maximum of IS 456 Table 9 per 50 kg bag for the nominal mixes (hand or machine mixing), and the mix-design water for design mixes; mortar water is cement × 0.5. Curing water is not included.',
+    'The ground floor is 75 mm of plain concrete (the P.C.C. mix, no steel) with a 25 mm cement mortar finish, over the whole plan inside the walls (practice split, not a code value).',
     'Brickwork mortar is measured from the wall volume; plaster from the plastered areas of the 2D plan (openings deducted) × thickness, dry volume 1.33, with the thickness and mix of each surface (Structural Config → Plastering). Plaster water = cement × the plaster w/c ratio (0.55).',
   ];
 

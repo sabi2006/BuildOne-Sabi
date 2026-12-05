@@ -33,7 +33,7 @@ Storeys and sizes; **Concrete & Steel Grades** (grades, batching by volume / wei
 | Frame analysis | `foundation/frame.ts`, `buildingFrame.ts` | 3D gravity and lateral frame for column loads and moments |
 | Basement | `foundation/basementDesignService.ts` | Walls, base slab, uplift; the foundation lies **below** the basement floor |
 | Bar schedule and BOQ | `foundation/bbs.ts`, `boq.ts` | Footing mesh, dowels, pedestal bars and ties (column bars continue through the pedestal), basement bars; quantities, pits, plinth sand filling |
-| 3D geometry | `foundation/geometry3d.ts`, `section.ts` | Levels (plinth level 0, G.L., bed), pedestal, sand filling, D.P.C., footing section drawing with build steps |
+| 3D geometry | `foundation/geometry3d.ts`, `section.ts` | Levels (plinth level 0, G.L., bed), pedestal, sand filling, ground floor (75 mm plain concrete in the P.C.C. mix, no steel, + 25 mm cement finish, inside the walls, none with a basement), D.P.C., footing section drawing with build steps |
 | Members | `beamEdits.ts`, `beamEditOps.ts`, `columnGeometry.ts`, `columnSegments.ts`, `memberDefaults.ts`, `columnAppearance.ts` | Per-beam and per-column edits (section shapes, taper, incline, split / merge, materials, extra bars, manual loads), building-wide defaults |
 | Concrete mixing | `concreteMix.ts` | Nominal mixes by volume (IS 456 Table 9 proportions: to be checked against the printed code), design mixes by weight, P.C.C. 1:4:8, mortar |
 | Budget | `materialBudget.ts` | Cement, steel, sand, jalli, water, binding wire, cover blocks, bricks: quantity, rate, cost, where used, how mixed, shuttering (area, plywood sheets, props), assumptions list |
@@ -41,7 +41,7 @@ Storeys and sizes; **Concrete & Steel Grades** (grades, batching by volume / wei
 
 ### 0.4 Rules the code follows
 - A status is PASS only if every check was performed; missing data gives NOT VERIFIED.
-- Code clauses are quoted only where known; textbook formulas (pile group, block failure, settlement) are labelled as such; practice values (cover blocks, cutting loss, props, plinth 0.45 m, sand filling, flooring and D.P.C. thickness) are labelled and adjustable where possible.
+- Code clauses are quoted only where known; textbook formulas (pile group, block failure, settlement) are labelled as such; practice values (cover blocks, cutting loss, props, plinth 0.45 m, sand filling, ground floor 75 + 25 mm split and 1:4 finish mortar, D.P.C. thickness) are labelled and adjustable where possible.
 - BOQ: no double counting; shuttering cost is inside the project estimate, not in the materials total; water and cover blocks have no default rate and are listed unpriced until a rate is entered.
 - 3D plaster is drawn as one flush surface (one colour, one plane, pieces overlap, drawn last without depth write). Its 3D thickness over brick is about 22 mm (the brick is set back); quantities use the configured thickness.
 

@@ -22,10 +22,20 @@ import type { FoundationBasementIntegration } from './integration';
 import type { FoundationElementResult } from './foundationDesignService';
 import type { BasementElementResult } from './basementDesignService';
 
-export type BoxKind = 'pcc' | 'footing' | 'raft' | 'pedestal' | 'pile_cap' | 'pile' | 'wall' | 'base_slab' | 'fill' | 'dpc';
+export type BoxKind = 'pcc' | 'footing' | 'raft' | 'pedestal' | 'pile_cap' | 'pile' | 'wall' | 'base_slab' | 'fill' | 'dpc' | 'floor' | 'floor_finish';
 
 /** Kinds that are layers around the structure (sand filling, damp-proof course): they surround or touch the concrete, so they are left out of the no-overlap rule */
-export const LAYER_KINDS: BoxKind[] = ['fill', 'dpc'];
+export const LAYER_KINDS: BoxKind[] = ['fill', 'dpc', 'floor', 'floor_finish'];
+
+/**
+ * Ground floor on the plinth filling (not drawn / counted with a basement, whose base slab is the floor): plain concrete (the P.C.C. mix, no steel)
+ * with a cement mortar finish on top. Together 100 mm, from the underside of the flooring up to the plinth level. Practice split, not a code value.
+ */
+export const FLOOR_CONCRETE_M = 0.075;
+export const FLOOR_FINISH_M = 0.025;
+/** The floor stops at the inside face of the walls (half of a 9 in wall) */
+export const FLOOR_WALL_INSET_M = 0.115;
+export const floorPlanArea = (lengthM: number, widthM: number) => Math.max(0, lengthM - 2 * FLOOR_WALL_INSET_M) * Math.max(0, widthM - 2 * FLOOR_WALL_INSET_M);
 export type GeometryGroup = 'foundation' | 'basement';
 
 export interface BoxSpec {
@@ -317,6 +327,15 @@ export function buildFoundation3DModel(args: Geometry3DArgs): Foundation3DModel 
         pos.x - c.widthMm / 2000, pos.x + c.widthMm / 2000, supportTop, stubTop, pos.z - c.depthMm / 2000, pos.z + c.depthMm / 2000, el.status,
         { label: `${c.name} ${basementOn ? 'basement column / pedestal (not designed)' : 'pedestal'}` }));
     }
+  }
+
+  // ground floor: concrete and cement finish over the whole plan inside the walls
+  if (!basementOn && L > 2 * FLOOR_WALL_INSET_M + 0.5 && W > 2 * FLOOR_WALL_INSET_M + 0.5) {
+    const x0 = FLOOR_WALL_INSET_M, x1 = L - FLOOR_WALL_INSET_M, z0 = -W + FLOOR_WALL_INSET_M, z1 = -FLOOR_WALL_INSET_M;
+    boxes.push(box('ground-floor-concrete', 'floor', 'floor', 'foundation', x0, x1, -FLOOR_CONCRETE_M - FLOOR_FINISH_M, -FLOOR_FINISH_M, z0, z1, 'NOT_VERIFIED',
+      { label: `Ground floor concrete ${Math.round(FLOOR_CONCRETE_M * 1000)} mm (plain, no steel)`, note: 'P.C.C. mix, laid on the sand filling. Not a designed element.' }));
+    boxes.push(box('ground-floor-finish', 'floor', 'floor_finish', 'foundation', x0, x1, -FLOOR_FINISH_M, 0, z0, z1, 'NOT_VERIFIED',
+      { label: `Cement floor finish ${Math.round(FLOOR_FINISH_M * 1000)} mm`, note: 'Cement mortar, ratio from the Structural Config. Not a designed element.' }));
   }
 
   // plinth filling and damp-proof course (sectional layers of a framed building: footing, pedestal, sand filling, flooring, DPC)

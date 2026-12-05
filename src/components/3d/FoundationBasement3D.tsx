@@ -22,6 +22,8 @@ const KIND_COLOR: Record<BoxSpec['kind'], string> = {
   base_slab: '#0369a1',
   fill: '#d9b36c',
   dpc: '#0f172a',
+  floor: '#9ca3af',
+  floor_finish: '#d6d3cb',
 };
 const BAR_COLOR: Record<BarSpec['kind'], string> = {
   mesh: '#00f0ff',
@@ -46,6 +48,8 @@ interface Props {
   isGhosted?: boolean;
   /** Concrete finish of the footings (3D look only) */
   finish?: { kind: 'raw' | 'smooth' | 'painted'; colour?: string };
+  /** Ground floor (concrete and cement finish): follows the Show Floor Slab switch of the viewer */
+  showFloor?: boolean;
 }
 
 /** One draw call for all bars of a kind. */
@@ -110,13 +114,13 @@ function InstancedBars({ bars, color }: { bars: BarSpec[]; color: string }) {
   );
 }
 
-export function FoundationBasement3D({ geometry, showFoundation, showBasement, showRebar, showLabels, showSoilBed = false, soilColor = '#b45309', isConcreteSolid = false, isGhosted = false, finish }: Props) {
+export function FoundationBasement3D({ geometry, showFoundation, showBasement, showRebar, showLabels, showSoilBed = false, soilColor = '#b45309', isConcreteSolid = false, isGhosted = false, finish, showFloor = true }: Props) {
   const opacity = isGhosted ? 0.05 : (isConcreteSolid ? 1.0 : 0.35);
   const transparent = !isConcreteSolid;
 
   const visibleBoxes = useMemo(
-    () => geometry.boxes.filter(b => (b.group === 'foundation' ? showFoundation : showBasement)),
-    [geometry.boxes, showFoundation, showBasement]
+    () => geometry.boxes.filter(b => (b.kind === 'floor' || b.kind === 'floor_finish') ? showFloor : (b.group === 'foundation' ? showFoundation : showBasement)),
+    [geometry.boxes, showFoundation, showBasement, showFloor]
   );
   const barsByKind = useMemo(() => {
     const map = new Map<BarSpec['kind'], BarSpec[]>();
@@ -180,6 +184,7 @@ export function FoundationBasement3D({ geometry, showFoundation, showBasement, s
       {visibleBoxes.map(b => {
         const failed = b.status === 'FAIL';
         const layer = b.kind === 'fill' || b.kind === 'dpc';
+        const floorLayer = b.kind === 'floor' || b.kind === 'floor_finish';
         const concreteKind = b.kind === 'footing' || b.kind === 'raft' || b.kind === 'pile_cap' || b.kind === 'pedestal';
         const color = failed ? '#ef4444' : (concreteKind && finish ? (finish.colour || (finish.kind === 'painted' ? '#cbd5e1' : KIND_COLOR[b.kind])) : KIND_COLOR[b.kind]);
         const roughness = concreteKind && finish ? (finish.kind === 'raw' ? 0.85 : finish.kind === 'smooth' ? 0.35 : 0.6) : 0.6;
@@ -192,7 +197,9 @@ export function FoundationBasement3D({ geometry, showFoundation, showBasement, s
               : b.shape === 'frustum' && b.topSize
                 ? <FrustumGeometry base={[b.size[0], b.size[2]]} top={b.topSize} height={b.size[1]} />
                 : <boxGeometry args={b.size} />}
-            {layer
+            {floorLayer
+              ? <meshStandardMaterial color={color} roughness={b.kind === 'floor_finish' ? 0.8 : 0.9} metalness={0} transparent={!isConcreteSolid} opacity={isGhosted ? 0.05 : (b.kind === 'floor_finish' ? 0.92 : 0.6)} depthWrite={isConcreteSolid || b.kind === 'floor_finish'} />
+              : layer
               ? <meshStandardMaterial color={color} roughness={0.95} metalness={0} transparent opacity={b.kind === 'fill' ? 0.3 : 1} depthWrite={b.kind === 'dpc'} />
               : <meshStandardMaterial color={color} roughness={roughness} metalness={0.05} transparent={transparent} opacity={opacity} depthWrite={isConcreteSolid} />}
           </mesh>

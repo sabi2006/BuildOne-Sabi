@@ -181,7 +181,7 @@ describe('Pile foundation', () => {
   it('pile design without data draws nothing and says why', () => {
     const none = designOf({ foundationDetails: fd, foundationType: 'pile' });
     const gn = geo(none, sceneCols(none));
-    expect(gn.boxes.filter(b => b.kind !== 'fill' && b.kind !== 'dpc').length).toBe(0);
+    expect(gn.boxes.filter(b => !['fill', 'dpc', 'floor', 'floor_finish'].includes(b.kind)).length).toBe(0);
     expect(gn.warnings.join(' ')).toContain('not drawn');
   });
 });
