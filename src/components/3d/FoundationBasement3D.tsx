@@ -198,7 +198,7 @@ export function FoundationBasement3D({ geometry, showFoundation, showBasement, s
                 ? <FrustumGeometry base={[b.size[0], b.size[2]]} top={b.topSize} height={b.size[1]} />
                 : <boxGeometry args={b.size} />}
             {floorLayer
-              ? <meshStandardMaterial color={color} roughness={b.kind === 'floor_finish' ? 0.8 : 0.9} metalness={0} transparent={!isConcreteSolid} opacity={isGhosted ? 0.05 : (b.kind === 'floor_finish' ? 0.92 : 0.6)} depthWrite={isConcreteSolid || b.kind === 'floor_finish'} />
+              ? <meshStandardMaterial color={color} roughness={b.kind === 'floor_finish' ? 0.8 : 0.9} metalness={0} transparent={!isConcreteSolid} opacity={isGhosted ? 0.05 : (b.kind === 'floor_finish' ? 0.92 : 0.6)} depthWrite={isConcreteSolid || b.kind === 'floor_finish'} polygonOffset polygonOffsetFactor={2} polygonOffsetUnits={2} />
               : layer
               ? <meshStandardMaterial color={color} roughness={0.95} metalness={0} transparent opacity={b.kind === 'fill' ? 0.3 : 1} depthWrite={b.kind === 'dpc'} />
               : <meshStandardMaterial color={color} roughness={roughness} metalness={0.05} transparent={transparent} opacity={opacity} depthWrite={isConcreteSolid} />}
