@@ -1,0 +1,415 @@
+{
+  "id": "clx9k2m4p0000abcd1234efgh",
+  "userId": null,
+  "name": "My Construction Project",
+  "totalBricks": 18420,
+  "totalCost": 1385000,
+  "cementBags": 312,
+  "sandVolumeCft": 1180.5,
+  "buildingLength": 40,
+  "buildingWidth": 30,
+  "buildingUnit": "ft",
+  "floorsCount": 2,
+  "createdAt": "2026-12-05T09:30:00.000Z",
+  "updatedAt": "2026-12-05T09:30:00.000Z",
+
+  "modelData": {
+    "buildingLength": 40,
+    "buildingWidth": 30,
+    "buildingUnit": "ft",
+    "externalWallThickness": 9,
+    "layoutMode": "auto",
+    "removedAutoWalls": [],
+
+    "floors": [
+      {
+        "id": "floor-0",
+        "name": "Ground Floor",
+        "level": 0,
+        "height": 10,
+        "unit": "ft",
+        "externalWalls": [
+          {
+            "id": "floor-0-front",
+            "name": "Front Wall",
+            "floorId": "floor-0",
+            "start": { "x": 0, "y": 0 },
+            "end": { "x": 40, "y": 0 },
+            "dimensions": { "length": 40, "height": 10, "thickness": 9, "unit": "ft", "thicknessUnit": "in" },
+            "openings": [
+              {
+                "id": "door-1",
+                "floorId": "floor-0",
+                "wallId": "floor-0-front",
+                "type": "door",
+                "width": 3.5,
+                "height": 7,
+                "count": 1,
+                "unit": "ft",
+                "wallSide": "Front Wall",
+                "position": "Center"
+              },
+              {
+                "id": "win-1",
+                "floorId": "floor-0",
+                "wallId": "floor-0-front",
+                "type": "window",
+                "width": 4,
+                "height": 4,
+                "count": 2,
+                "unit": "ft",
+                "wallSide": "Front Wall",
+                "position": "Custom Offset",
+                "distanceFromStart": 6,
+                "sillHeight": 3
+              }
+            ]
+          },
+          {
+            "id": "floor-0-right",
+            "name": "Right Wall",
+            "floorId": "floor-0",
+            "start": { "x": 40, "y": 0 },
+            "end": { "x": 40, "y": 30 },
+            "dimensions": { "length": 30, "height": 10, "thickness": 9, "unit": "ft", "thicknessUnit": "in" },
+            "openings": []
+          },
+          {
+            "id": "floor-0-back",
+            "name": "Back Wall",
+            "floorId": "floor-0",
+            "start": { "x": 40, "y": 30 },
+            "end": { "x": 0, "y": 30 },
+            "dimensions": { "length": 40, "height": 10, "thickness": 9, "unit": "ft", "thicknessUnit": "in" },
+            "openings": []
+          },
+          {
+            "id": "floor-0-left",
+            "name": "Left Wall",
+            "floorId": "floor-0",
+            "start": { "x": 0, "y": 30 },
+            "end": { "x": 0, "y": 0 },
+            "dimensions": { "length": 30, "height": 10, "thickness": 9, "unit": "ft", "thicknessUnit": "in" },
+            "openings": []
+          }
+        ],
+        "internalWalls": [
+          {
+            "id": "floor-0-int-1",
+            "name": "Partition 1",
+            "floorId": "floor-0",
+            "start": { "x": 20, "y": 0 },
+            "end": { "x": 20, "y": 30 },
+            "dimensions": { "length": 30, "height": 10, "thickness": 4.5, "unit": "ft", "thicknessUnit": "in" },
+            "openings": [
+              { "id": "door-2", "floorId": "floor-0", "wallId": "floor-0-int-1", "type": "door", "width": 3, "height": 7, "count": 1, "unit": "ft", "position": "Center" }
+            ]
+          }
+        ],
+        "rooms": [
+          { "id": "room-1", "name": "Living Hall", "type": "Living Hall", "center": { "x": 10, "y": 15 } },
+          { "id": "room-2", "name": "Bedroom", "type": "Bedroom", "center": { "x": 30, "y": 15 } }
+        ],
+        "stairs": [
+          { "id": "stair-1", "name": "Staircase", "start": { "x": 35, "y": 3 }, "end": { "x": 35, "y": 12 } }
+        ],
+        "pillars": [
+          { "id": "pillar-floor-0-1", "name": "C1", "floorId": "floor-0", "verticalColumnId": "col-1", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 0, "y": 0 }, "x": 0, "y": 0, "placementType": "corner", "alignment": "centre", "shape": "square" },
+          { "id": "pillar-floor-0-2", "name": "C2", "floorId": "floor-0", "verticalColumnId": "col-2", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 40, "y": 0 }, "x": 40, "y": 0, "placementType": "corner", "alignment": "centre", "shape": "square" },
+          { "id": "pillar-floor-0-3", "name": "C3", "floorId": "floor-0", "verticalColumnId": "col-3", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 40, "y": 30 }, "x": 40, "y": 30, "placementType": "corner", "alignment": "centre", "shape": "square" },
+          { "id": "pillar-floor-0-4", "name": "C4", "floorId": "floor-0", "verticalColumnId": "col-4", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 0, "y": 30 }, "x": 0, "y": 30, "placementType": "corner", "alignment": "centre", "shape": "square" }
+        ],
+        "ringBeam": { "height": 2, "heightUnit": "ft", "width": 9, "widthUnit": "in", "depth": 9, "depthUnit": "in", "enabled": false },
+        "fullRingBeam": { "enabled": true, "thicknessFt": 1 },
+        "slab": { "enabled": true, "height": 0.4167, "heightUnit": "ft", "thickness": 5, "thicknessUnit": "in", "overhang": 0, "overhangUnit": "ft", "elevationOffset": 0, "elevationOffsetUnit": "ft", "customDimensions": false },
+        "beamEdits": {
+          "floor-0-beam-1": { "widthMm": 230, "depthMm": 450, "locked": true }
+        },
+        "customBeams": [
+          { "id": "custom-beam-1", "start": { "kind": "pillar", "pillarId": "pillar-floor-0-1" }, "end": { "kind": "free", "x": 20, "y": 0 } }
+        ]
+      },
+      {
+        "id": "floor-1",
+        "name": "Floor 1",
+        "level": 1,
+        "height": 10,
+        "unit": "ft",
+        "externalWalls": [
+          { "id": "floor-1-front", "name": "Front Wall", "floorId": "floor-1", "start": { "x": 0, "y": 0 }, "end": { "x": 40, "y": 0 }, "dimensions": { "length": 40, "height": 10, "thickness": 9, "unit": "ft", "thicknessUnit": "in" }, "openings": [] },
+          { "id": "floor-1-right", "name": "Right Wall", "floorId": "floor-1", "start": { "x": 40, "y": 0 }, "end": { "x": 40, "y": 30 }, "dimensions": { "length": 30, "height": 10, "thickness": 9, "unit": "ft", "thicknessUnit": "in" }, "openings": [] },
+          { "id": "floor-1-back", "name": "Back Wall", "floorId": "floor-1", "start": { "x": 40, "y": 30 }, "end": { "x": 0, "y": 30 }, "dimensions": { "length": 40, "height": 10, "thickness": 9, "unit": "ft", "thicknessUnit": "in" }, "openings": [] },
+          { "id": "floor-1-left", "name": "Left Wall", "floorId": "floor-1", "start": { "x": 0, "y": 30 }, "end": { "x": 0, "y": 0 }, "dimensions": { "length": 30, "height": 10, "thickness": 9, "unit": "ft", "thicknessUnit": "in" }, "openings": [] }
+        ],
+        "internalWalls": [],
+        "rooms": [],
+        "pillars": [
+          { "id": "pillar-floor-1-1", "name": "C1", "floorId": "floor-1", "verticalColumnId": "col-1", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 0, "y": 0 }, "x": 0, "y": 0, "placementType": "corner", "alignment": "centre", "shape": "square" },
+          { "id": "pillar-floor-1-2", "name": "C2", "floorId": "floor-1", "verticalColumnId": "col-2", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 40, "y": 0 }, "x": 40, "y": 0, "placementType": "corner", "alignment": "centre", "shape": "square" },
+          { "id": "pillar-floor-1-3", "name": "C3", "floorId": "floor-1", "verticalColumnId": "col-3", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 40, "y": 30 }, "x": 40, "y": 30, "placementType": "corner", "alignment": "centre", "shape": "square" },
+          { "id": "pillar-floor-1-4", "name": "C4", "floorId": "floor-1", "verticalColumnId": "col-4", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 0, "y": 30 }, "x": 0, "y": 30, "placementType": "corner", "alignment": "centre", "shape": "square" }
+        ],
+        "ringBeam": { "height": 2, "heightUnit": "ft", "width": 9, "widthUnit": "in", "depth": 9, "depthUnit": "in", "enabled": false },
+        "fullRingBeam": { "enabled": true, "thicknessFt": 1 },
+        "slab": { "enabled": true, "height": 0.4167, "heightUnit": "ft", "thickness": 5, "thicknessUnit": "in", "overhang": 0, "overhangUnit": "ft", "elevationOffset": 0, "elevationOffsetUnit": "ft", "customDimensions": false }
+      }
+    ],
+
+    "pillars": [
+      { "id": "pillar-floor-0-1", "name": "C1", "floorId": "floor-0", "verticalColumnId": "col-1", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 0, "y": 0 }, "x": 0, "y": 0, "placementType": "corner", "alignment": "centre", "shape": "square" },
+      { "id": "pillar-floor-0-2", "name": "C2", "floorId": "floor-0", "verticalColumnId": "col-2", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 40, "y": 0 }, "x": 40, "y": 0, "placementType": "corner", "alignment": "centre", "shape": "square" },
+      { "id": "pillar-floor-0-3", "name": "C3", "floorId": "floor-0", "verticalColumnId": "col-3", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 40, "y": 30 }, "x": 40, "y": 30, "placementType": "corner", "alignment": "centre", "shape": "square" },
+      { "id": "pillar-floor-0-4", "name": "C4", "floorId": "floor-0", "verticalColumnId": "col-4", "width": 9, "depth": 9, "height": 10, "count": 1, "unit": "in", "heightUnit": "ft", "position": { "x": 0, "y": 30 }, "x": 0, "y": 30, "placementType": "corner", "alignment": "centre", "shape": "square" }
+    ],
+    "pillarWidth": 9,
+    "pillarDepth": 9,
+    "pillarUnit": "in",
+
+    "ringBeam": { "height": 2, "heightUnit": "ft", "width": 9, "widthUnit": "in", "depth": 9, "depthUnit": "in", "enabled": false },
+    "fullRingBeam": { "enabled": true, "thicknessFt": 1 },
+    "fullRoof": { "enabled": true, "thickness": 6, "thicknessUnit": "in" },
+    "slab": { "enabled": true, "height": 0.4167, "heightUnit": "ft", "thickness": 5, "thicknessUnit": "in", "overhang": 0, "overhangUnit": "ft", "elevationOffset": 0, "elevationOffsetUnit": "ft", "customDimensions": false },
+    "roofSlab": { "enabled": true, "height": 0.4167, "heightUnit": "ft", "thickness": 5, "thicknessUnit": "in", "overhang": 0.5, "overhangUnit": "ft", "elevationOffset": 0, "elevationOffsetUnit": "ft", "customDimensions": false },
+
+    "foundation": {
+      "enabled": true,
+      "foundationType": "isolated",
+      "soilBearingCapacityKnM2": 150,
+      "depth": 5,
+      "defaultExcavationDepth": 5,
+      "defaultSandFillDepth": 0.5,
+      "defaultPccThickness": 0.5,
+      "defaultPccOffset": 0.5,
+      "defaultFootingLength": 4,
+      "defaultFootingWidth": 4,
+      "defaultFootingDepth": 1,
+      "defaultColumnStubHeight": 3,
+      "defaultColumnStubWidthIn": 9,
+      "defaultColumnStubDepthIn": 9,
+      "defaultPlinthLevel": 0,
+      "defaultUnit": "ft"
+    },
+
+    "plaster": {
+      "enabled": true,
+      "scope": "both",
+      "inner": { "enabled": true, "thickness": 12, "unit": "mm", "mixRatio": "1:6", "wastagePercent": 5 },
+      "outer": { "enabled": true, "thickness": 15, "unit": "mm", "mixRatio": "1:4", "wastagePercent": 5 },
+      "rcc": { "enabled": true, "thickness": 12, "unit": "mm", "mixRatio": "1:4", "wastagePercent": 5 },
+      "rccSideBeam": { "enabled": true, "thickness": 12, "unit": "mm", "mixRatio": "1:4", "wastagePercent": 5 },
+      "dryVolumeFactor": 1.33,
+      "waterCementRatio": 0.55,
+      "plasterMasonProductivitySqMPerDay": 10,
+      "plasterHelperProductivitySqMPerDay": 10,
+      "plasterMasonWage": 850,
+      "plasterHelperWage": 550
+    },
+
+    "buildingConfig": {
+      "buildingType": "residential",
+      "occupancyDescription": "Residential Building (IS 875 Part 2 Occupancy Category A)",
+      "floorCount": 2,
+      "floorHeight": 10,
+      "floorHeightUnit": "ft",
+      "roofConfig": {
+        "type": "accessible_terrace",
+        "tankCapacityLitres": 1000,
+        "weatheringCourseThicknessMm": 75,
+        "liveLoadKnM2": 1.5
+      },
+      "concreteGrade": "M25",
+      "concreteBatching": "by_weight",
+      "pccGrade": "M7.5",
+      "masonryMortarRatio": "1:5",
+      "groundFloorFinishRatio": "1:4",
+      "plasterSpec": {
+        "mode": "standard",
+        "inner": { "thicknessMm": 12, "ratio": "1:6" },
+        "outer": { "thicknessMm": 15, "ratio": "1:4" },
+        "rcc": { "thicknessMm": 12, "ratio": "1:4" },
+        "ceiling": { "enabled": true, "thicknessMm": 6, "ratio": "1:3" }
+      },
+      "steelGrade": "Fe500",
+      "fineAggregateType": "m_sand",
+      "foundationType": "isolated",
+      "soilClassification": "dense_sand_gravel",
+      "groundwaterCondition": "deep_dry",
+      "allowableSoilBearingPressureKnM2": 150,
+      "foundationDepthM": 1.5,
+      "designStatus": "Preliminary Estimate",
+      "autoSizeBeamsAndSlabs": true,
+      "beamSizingMode": "auto_span",
+      "slabSizingMode": "auto_occupancy",
+      "customSlabThicknessIn": 5,
+      "floorOverrides": {
+        "floor-1": { "isCustomSlab": true, "customSlabThicknessIn": 6 }
+      },
+      "columnDefaults": { "columnType": "rcc", "finish": "smooth" },
+      "foundationDetails": {
+        "selectionMode": "auto",
+        "soilUnitWeightKnM3": 18,
+        "columnLoadSource": "frame",
+        "groundwaterDepthM": 8,
+        "plinthHeightM": 0.45,
+        "sandBedMm": 50,
+        "sandBackfill": false,
+        "isolatedShape": "sloped",
+        "edgeThicknessMm": 200,
+        "finish": { "kind": "smooth" }
+      },
+      "customRates": {
+        "cementBagPrice": 400,
+        "sandPricePerCft": 55,
+        "aggregatePricePerCft": 45,
+        "steelRatePerKg": 65,
+        "bindingWireRatePerKg": 90,
+        "brickPrice": 8.5,
+        "concreteRatePerM3": 4500,
+        "mortarRatePerM3": 3800,
+        "sandFillRatePerCft": 45,
+        "excavationRatePerM3": 250,
+        "pccLabourRatePerM3": 2500,
+        "footingLabourRatePerM3": 4200,
+        "columnLabourRatePerM3": 3500,
+        "masonWagePerDay": 800,
+        "helperWagePerDay": 500,
+        "formworkRatePerM2": 350,
+        "sandBulkingPercent": 0,
+        "wastagePercent": 5,
+        "contingencyPercent": 5,
+        "taxPercent": 18
+      }
+    },
+
+    "structuralSummary": {
+      "_note": "OUTPUT of calculateBuildingStructuralSummary(): abbreviated here, see structuralCalculationService.ts BuildingStructuralSummary",
+      "totalConcreteM3": 61.4,
+      "totalSteelKg": 4820
+    },
+
+    "foundationBasementDesign": {
+      "_note": "OUTPUT of computeFoundationBasementDesign(): abbreviated here, see foundation/integration.ts FoundationBasementIntegration",
+      "summary": { "foundationDepthM": 1.5, "plinthHeightM": 0.45, "pccThicknessMm": 150, "sandBedMm": 50 },
+      "foundation": { "elements": [] },
+      "loadPath": { "columns": [] }
+    }
+  },
+
+  "settingsData": {
+    "mortarJointHorizontal": 10,
+    "mortarJointVertical": 10,
+    "wastagePercentage": 5,
+    "dryVolumeFactor": 1.33,
+    "mixRatioCement": 1,
+    "mixRatioSand": 5,
+    "brickPrice": 8.5,
+    "cementPrice": 400,
+    "sandPrice": 2118,
+    "sandPricePerCft": 60,
+    "aggregatePrice": 1589,
+    "aggregatePricePerCft": 45,
+    "steelRate": 65,
+    "bindingWireRate": 85,
+    "coverBlockPrice": 3,
+    "rccLabourRate": 4000,
+    "labourCost": 0,
+    "transportCost": 0
+  },
+
+  "brickTypeData": {
+    "productId": "standard-red",
+    "name": "Standard TN Red Brick",
+    "brickType": "Standard Red Brick",
+    "length": 230,
+    "width": 115,
+    "height": 75,
+    "brickUnit": "mm",
+    "brickDesign": "Standard Solid",
+    "brickColor": "Natural Terracotta",
+    "supplierBrand": "A V M Bricks"
+  },
+
+  "estimationData": {
+    "_note": "OUTPUT of calculateProject(): abbreviated and illustrative values, see brickCalculator.ts CalculationResult",
+    "grossWallArea": 168.4,
+    "openingArea": 9.6,
+    "netWallArea": 158.8,
+    "netWallVolume": 35.7,
+    "totalBricks": 18420,
+    "wastagePercentage": 5,
+    "cementBags": 312,
+    "sandVolume": 33.4,
+    "sandVolumeCft": 1180.5,
+    "costs": { "bricks": 156570, "cement": 124800, "sand": 70700, "labour": 0, "transport": 0, "total": 352070 },
+    "totalCost": 1385000,
+
+    "buildingBOQ": {
+      "mixes": {
+        "rcc": { "grade": "M25", "method": "by_weight", "label": "design mix by weight", "cementKg": 380, "sandKg": 690, "jalliKg": 1150, "sandM3": 0.43, "jalliM3": 0.72, "waterL": 171 },
+        "pcc": { "grade": "M7.5", "method": "by_volume", "label": "1:4:8 by volume", "cementKg": 205, "sandKg": 510, "jalliKg": 1010, "sandM3": 0.32, "jalliM3": 0.63, "waterL": 120 }
+      },
+      "assumptions": [
+        "Foundation sand (site practice, not code values): sand bed 50 mm under the P.C.C. and the plinth filling, each x 1.15"
+      ],
+      "products": [
+        {
+          "id": "cement",
+          "name": "Cement",
+          "unit": "bags (50 kg)",
+          "quantity": 312,
+          "unitRate": 400,
+          "totalAmount": 124800,
+          "rateKey": "cementBagPrice",
+          "category": "primary_material",
+          "description": "Cement for concrete and mortar",
+          "sourceBreakdown": { "foundation": 41, "columns": 38, "beams": 52, "slabs": 95, "masonry": 45, "plaster": 21, "floorFinish": 21 }
+        },
+        {
+          "id": "concrete",
+          "name": "Concrete",
+          "unit": "m3",
+          "quantity": 61.4,
+          "unitRate": 4500,
+          "totalAmount": 276300,
+          "rateKey": "concreteRatePerM3",
+          "category": "composite_product",
+          "description": "All structural concrete, P.C.C. and ground floor concrete",
+          "sourceBreakdown": { "foundation": 10.2, "columns": 3.1, "beams": 9.8, "slabs": 20.6, "pcc": 2.1, "groundFloor": 8.0 }
+        }
+      ],
+      "floorSchedules": [],
+      "categoryBreakdown": [],
+      "materialSubtotal": 1020000,
+      "compositeTotals": {
+        "totalConcreteM3": 61.4,
+        "totalConcreteCft": 2168.3,
+        "totalConcreteCost": 276300,
+        "derivedConcreteRatePerM3": 4500,
+        "totalMortarM3": 14.2,
+        "totalMortarCft": 501.5,
+        "totalMortarCost": 53960,
+        "derivedMortarRatePerM3": 3800
+      },
+      "labourAndFormworkSubtotal": 190000,
+      "directCostTotal": 1210000,
+      "wastageAllowance": 0,
+      "overheads": 60500,
+      "contingency": 63525,
+      "taxGst": 51000,
+      "grandTotal": 1385000,
+      "totalBuiltUpAreaSqFt": 2400,
+      "costPerSqFt": 577,
+      "foundationBasement": {
+        "quantities": {
+          "floorAreaM2": 106.63,
+          "floorConcreteM3": 8.0,
+          "floorFinishM3": 2.67
+        },
+        "costs": {},
+        "replacedLegacyFoundation": true,
+        "addedBasement": false,
+        "warnings": []
+      }
+    }
+  }
+}
