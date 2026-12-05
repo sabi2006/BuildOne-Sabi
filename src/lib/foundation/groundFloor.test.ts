@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- test builds loose project/model shapes */
 import { DEFAULT_BUILDING_CONFIG, BuildingConfig } from '../structuralCalculationService';
-import { calculateProject, DEFAULT_RCC_SLAB, DEFAULT_RCC_RING_BEAM } from '../brickCalculator';
+import { calculateProject, DEFAULT_RCC_SLAB, DEFAULT_RCC_RING_BEAM, getFloorBeams } from '../brickCalculator';
 import { buildMaterialBudget } from '../materialBudget';
 import { buildFoundation3DModel, findBoxOverlaps, FLOOR_CONCRETE_M, FLOOR_FINISH_M, FLOOR_WALL_INSET_M } from './geometry3d';
 import { pccMix } from '../concreteMix';
@@ -24,6 +24,10 @@ const project = (cfg: Partial<BuildingConfig> = {}) => {
   } as any;
 };
 const area = (L - 2 * FLOOR_WALL_INSET_M) * (W - 2 * FLOOR_WALL_INSET_M);
+// the four pillars (10,8) (30,8) (30,22) (10,22) ft are joined by 9 in (0.2286 m) plinth beams: a rectangular frame, each beam going half its width into the pillars
+const BW = 9 * 0.0254, FRAME_L = 20 * FT, FRAME_W = 14 * FT;
+const beamArea = (FRAME_L + BW) * (FRAME_W + BW) - (FRAME_L - BW) * (FRAME_W - BW);
+const netArea = area - beamArea;
 
 describe('Ground floor: 3D', () => {
   const r = calculateProject(project());
@@ -60,11 +64,16 @@ describe('Ground floor: BOQ and budget (hand derivations)', () => {
   const prod = (id: string) => boq.products.find(p => p.id === id)!;
   const pcc = pccMix('M7.5');
 
-  it('floor concrete = area × 75 mm, in the concrete product as its own source', () => {
-    expect(prod('concrete').sourceBreakdown!.groundFloor).toBeCloseTo(area * 0.075, 1);
+  it('the floor is laid between the plinth beams: net area = plan inside the walls − the beam frame (hand derivation)', () => {
+    const q = r.buildingBOQ!.foundationBasement!.quantities;
+    expect(q.floorBeamAreaM2).toBeCloseTo(beamArea, 2);
+    expect(q.floorAreaM2).toBeCloseTo(netArea, 2);
+  });
+  it('floor concrete = net area × 75 mm, in the concrete product as its own source', () => {
+    expect(prod('concrete').sourceBreakdown!.groundFloor).toBeCloseTo(netArea * 0.075, 1);
   });
   it('finish mortar: wet = area × 25 mm; cement = wet × 1.33 × 1/5 × 1440 / 50 bags for 1:4 (hand derivation); sand = wet × 1.33 × 4/5 in cft', () => {
-    const wet = area * 0.025;
+    const wet = netArea * 0.025;
     expect(prod('mortar').sourceBreakdown!.floorFinish).toBeCloseTo(wet, 1);
     expect(prod('cement').sourceBreakdown!.floorFinish).toBeCloseTo((wet * 1.33 * (1 / 5) * 1440) / 50, 0);
     expect(prod('sand').sourceBreakdown!.floorFinish).toBeCloseTo(wet * 1.33 * (4 / 5) * 35.3147, 0);
@@ -78,7 +87,7 @@ describe('Ground floor: BOQ and budget (hand derivations)', () => {
     const budget = buildMaterialBudget({ boq, structural: r.structuralSummary, floorFinishRatio: '1:4' });
     const cem = budget.products.find(p => p.id === 'cement')!;
     const gf = cem.uses.find(u => u.place === 'Ground floor concrete')!;
-    expect(gf.quantity).toBeCloseTo((area * 0.075 * pcc.cementKg) / 50, 0);
+    expect(gf.quantity).toBeCloseTo((netArea * 0.075 * pcc.cementKg) / 50, 0);
     expect(cem.uses.some(u => u.place === 'Ground floor cement finish')).toBe(true);
     expect(Math.abs(cem.uses.reduce((a, u) => a + u.quantity, 0) - cem.quantity)).toBeLessThanOrEqual(2);
   });
@@ -89,5 +98,27 @@ describe('Ground floor: BOQ and budget (hand derivations)', () => {
     expect(fl.mix).toContain('no steel');
     expect(ff.mix).toContain('1:4');
     expect(ff.waterL).toBeGreaterThan(0);
+  });
+});
+
+describe('Ground floor: plinth beam strips are not counted twice', () => {
+  const floorArea = (proj: any) => calculateProject(proj).buildingBOQ!.foundationBasement!.quantities.floorAreaM2;
+  it('a deleted beam leaves a gap in the frame, so its strip goes back into the floor (hand derivation: one 20 ft beam, 0.2286 m wide, plus half a width into each pillar)', () => {
+    const base = project();
+    const ids = getFloorBeams({}, base.pillars, [], 'ft', { frameOnly: true }).map(b => b.id);
+    expect(ids.length).toBe(4);
+    const longBeam = getFloorBeams({}, base.pillars, [], 'ft', { frameOnly: true }).find(b => Math.abs(b.length - 20 * FT) < 0.01 || Math.abs(b.length - 20) < 0.01)!;
+    const del = project();
+    del.buildingModel.floors[0].beamEdits = { [longBeam.id]: { deleted: true } };
+    // the deleted beam's strip is no longer taken out of the floor, except where the two neighbouring beams (the 14 ft ones) still cross it
+    const gained = floorArea(del) - floorArea(base);
+    const strip = (FRAME_L + BW) * BW;
+    const crossing = 2 * BW * BW; // the strip ends at the two 14 ft beams, which stay: their overlap with it was counted once already
+    expect(gained).toBeCloseTo(strip - crossing, 2);
+  });
+  it('with no beam between the pillars (two diagonal pillars) the floor is the whole plan inside the walls', () => {
+    const proj = project();
+    proj.pillars = proj.pillars.filter((_: any, i: number) => i === 0 || i === 2);
+    expect(floorArea(proj)).toBeCloseTo(area, 2);
   });
 });

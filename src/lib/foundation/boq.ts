@@ -35,8 +35,10 @@ export interface FoundationBasementQuantities {
   pccM3: number;
   /** Sand filling of the plinth: footprint × (plinth height − flooring thickness), m³ (0 with a basement) */
   plinthFillM3: number;
-  /** Ground floor inside the walls (0 with a basement): plan area, concrete (P.C.C. mix, no steel) and cement finish (wet volumes) */
+  /** Ground floor inside the walls (0 with a basement): plan area, concrete (P.C.C. mix, no steel) and cement finish (wet volumes).
+   *  The area is laid between the plinth beams: `floorBeamAreaM2` (the beam strips inside the floor, passed in by the BOQ) is already taken out. */
   floorAreaM2: number;
+  floorBeamAreaM2: number;
   floorConcreteM3: number;
   floorFinishM3: number;
   /** Sand bed (blinding) under the P.C.C.: area of the P.C.C. × bed thickness, compacted m³ */
@@ -70,7 +72,7 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 export function buildFoundationBasementQuantities(
   design: FoundationBasementIntegration,
-  options?: { plinthThicknessM?: number; workingSpaceM?: number }
+  options?: { plinthThicknessM?: number; workingSpaceM?: number; floorBeamAreaM2?: number }
 ): FoundationBasementQuantities {
   const plinth = options?.plinthThicknessM ?? 0.1;
   const ws = options?.workingSpaceM ?? 0.3;
@@ -217,7 +219,10 @@ export function buildFoundationBasementQuantities(
     else if (bIds.has(row.member)) basementSteelKg += row.totalWeightKg;
   }
 
-  const floorArea = !basementOn && L > 0 && B > 0 ? floorPlanArea(L, B) : 0;
+  const floorGross = !basementOn && L > 0 && B > 0 ? floorPlanArea(L, B) : 0;
+  // the floor is cast between the plinth beams, not over them
+  const floorBeamArea = Math.min(floorGross, Math.max(0, options?.floorBeamAreaM2 ?? 0));
+  const floorArea = floorGross - floorBeamArea;
   const rcc = footingRccM3 + pedestalRccM3;
   const hasQuantities = rcc > 0 || basementWallRccM3 + basementSlabRccM3 > 0;
   notes.push('Pile foundations are not costed (pile design is not verified).');
@@ -228,7 +233,7 @@ export function buildFoundationBasementQuantities(
     hasQuantities, foundationComplete, basementComplete, basementEnabled: basementOn,
     sandBedM3: r3(sandBedM3), sandBedMm, sandBackfillM3: r3(sandBackfillM3),
     excavationM3: r3(excavationM3), backfillM3: r3(backfillM3), pccM3: r3(pccM3), plinthFillM3: r3(!basementOn && L > 0 && B > 0 ? L * B * Math.max(0, plinthH - plinth) : 0),
-    floorAreaM2: r3(floorArea), floorConcreteM3: r3(floorArea * FLOOR_CONCRETE_M), floorFinishM3: r3(floorArea * FLOOR_FINISH_M),
+    floorAreaM2: r3(floorArea), floorBeamAreaM2: r3(floorBeamArea), floorConcreteM3: r3(floorArea * FLOOR_CONCRETE_M), floorFinishM3: r3(floorArea * FLOOR_FINISH_M),
     foundationRccM3: r3(rcc), footingRccM3: r3(footingRccM3), pedestalRccM3: r3(pedestalRccM3),
     basementWallRccM3: r3(basementWallRccM3), basementSlabRccM3: r3(basementSlabRccM3),
     basementRccM3: r3(basementWallRccM3 + basementSlabRccM3),

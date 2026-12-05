@@ -45,9 +45,9 @@ describe('buildMaterialBudget', () => {
     }
   });
 
-  it('the places add up to the total (steel exactly; cement within the 1-bag rounding of the BOQ)', () => {
+  it('the places add up to the total (steel exactly; cement within the rounding of the BOQ: concrete, masonry, plaster and floor finish are each rounded up to whole bags)', () => {
     expect(sum('steel')).toBeCloseTo(p('steel').quantity, 0);
-    expect(Math.abs(sum('cement') - p('cement').quantity)).toBeLessThanOrEqual(1);
+    expect(Math.abs(sum('cement') - p('cement').quantity)).toBeLessThanOrEqual(4);
     expect(Math.abs(sum('sand') - p('sand').quantity)).toBeLessThan(1);
     expect(Math.abs(sum('jalli') - p('jalli').quantity)).toBeLessThan(1);
     expect(Math.abs(sum('binding_wire') - p('binding_wire').quantity)).toBeLessThan(0.5);

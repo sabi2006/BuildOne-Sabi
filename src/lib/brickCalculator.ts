@@ -19,6 +19,8 @@ import {
 import { rccMix, pccMix, type MixPerM3 } from './concreteMix';
 import { computeFoundationBasementDesign, isDetailedDesignRequested, type FoundationBasementIntegration } from './foundation/integration';
 import { resolveFoundationDetails } from './foundation/types';
+import { beamStripsAreaInRect, type PlanBeam } from './foundation/floorBeams';
+import { FLOOR_WALL_INSET_M, FLOOR_CONCRETE_M, FLOOR_FINISH_M } from './foundation/geometry3d';
 import { buildFoundationBasementQuantities, priceFoundationBasement, type FoundationBasementQuantities, type FoundationBasementCosts } from './foundation/boq';
 import type { ColumnRebarOverride, RebarCheck } from './rebarChecks';
 import { columnVolumeM3 } from './columnGeometry';
@@ -4660,6 +4662,30 @@ export const calculatePlasterEstimate = (
  * 8. Mortar (m³ & CFT)
  * Synchronizes with Foundation, Pillars, Walls, Beams, Ring Beams, Slabs, Roof, and Openings.
  */
+/**
+ * Plan area (m²) of the ground-floor plinth beams that lie inside the ground floor (the floor is cast between the beams, not over them).
+ * Same beams, positions and widths as the 3D view draws at the plinth level: the frame beams between the ground floor pillars with the user's
+ * per-beam edits (deleted beams are not counted), the width of each from its edit or the full ring beam width of the floor.
+ */
+export function groundFloorBeamAreaM2(model: BuildingModel, lengthM: number, widthM: number): number {
+  const floor = model.floors?.[0];
+  if (!floor || !(lengthM > 0) || !(widthM > 0)) return 0;
+  const unit: Unit = model.buildingUnit || 'ft';
+  const pillars: Pillar[] = floor.pillars && floor.pillars.length > 0
+    ? floor.pillars
+    : (model.pillars || []).filter(p => !p.floorId || String(p.floorId) === String(floor.id));
+  if (pillars.length === 0) return 0;
+  const walls = [...(floor.externalWalls || []), ...(floor.internalWalls || [])];
+  const defaultWidthM = getRingBeamJunction(floor, model, 0).ringBeamWidth;
+  const beams: PlanBeam[] = getFloorBeams(floor, pillars, walls, unit, { frameOnly: true, defaults: model.buildingConfig?.beamDefaults }).map(b => ({
+    start: { x: toMeters(b.start.x, unit), y: toMeters(b.start.y, unit) },
+    end: { x: toMeters(b.end.x, unit), y: toMeters(b.end.y, unit) },
+    widthM: b.width !== undefined && b.width > 0 ? toMeters(b.width, b.unit || unit) : defaultWidthM,
+  }));
+  const i = FLOOR_WALL_INSET_M;
+  return beamStripsAreaInRect(beams, { x0: i, y0: i, x1: lengthM - i, y1: widthM - i });
+}
+
 export function calculateBuildingBOQ(params: {
   buildingModel?: BuildingModel;
   walls?: Wall[];
@@ -4711,7 +4737,9 @@ export function calculateBuildingBOQ(params: {
   // 1. Concrete Volumes
   const s = params.structuralSummary;
   // Detailed foundation/basement design (replaces the legacy foundation quantities only when fully designed)
-  const fbq = params.foundationBasementDesign ? buildFoundationBasementQuantities(params.foundationBasementDesign) : undefined;
+  const fbPlan = params.foundationBasementDesign?.summary.plan;
+  const floorBeamAreaM2 = bModel && fbPlan ? groundFloorBeamAreaM2(bModel, fbPlan.lengthM, fbPlan.widthM) : 0;
+  const fbq = params.foundationBasementDesign ? buildFoundationBasementQuantities(params.foundationBasementDesign, { floorBeamAreaM2 }) : undefined;
   const useFbFoundation = !!fbq && fbq.hasQuantities && fbq.foundationComplete;
   const useFbBasement = !!fbq && fbq.basementEnabled && fbq.basementComplete && fbq.basementRccM3 > 0;
   const basementRccM3 = useFbBasement ? fbq!.basementRccM3 : 0;
@@ -5319,6 +5347,9 @@ export function calculateBuildingBOQ(params: {
     useFbFoundation
       ? `Foundation sand (site practice, not code values): sand bed ${fbq!.sandBedMm} mm under the P.C.C. and the plinth filling, each × 1.15 (loose = compacted × 1.15)${fbq!.sandBackfillM3 > 0 ? '; pits backfilled with sand' : '; pits backfilled with excavated soil'}.`
       : 'Foundation sand follows the legacy footing estimate (sand bed per footing).',
+    fbq && !fbq.basementEnabled && fbq.floorAreaM2 > 0
+      ? `Ground floor: ${r1(fbq.floorAreaM2)} m² between the plinth beams (the ${r1(fbq.floorBeamAreaM2)} m² of plinth beam strips inside the floor is not counted again), ${Math.round(FLOOR_CONCRETE_M * 1000)} mm plain concrete (P.C.C. mix, no steel) + ${Math.round(FLOOR_FINISH_M * 1000)} mm cement mortar finish (practice split, not a code value).`
+      : 'No ground floor is counted (a basement base slab is the floor, or no plan area).',
     sandBulk > 1
       ? `Sand bulking ${r1(sandBulk * 100 - 100)}% added to the sand of volume-batched concrete and of mortar (damp sand measured loose).`
       : 'No sand bulking added (dry-volume factors 1.54 / 1.33 already allow for voids); set a bulking % in the rates if damp sand is measured loose.',
