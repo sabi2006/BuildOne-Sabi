@@ -531,9 +531,9 @@ export function FoundationBasementPanel({ config, onChange, design }: Props) {
               options={[{ id: '115', label: '115 mm (4.5 in)' }, { id: '230', label: '230 mm (9 in)' }, { id: '345', label: '345 mm (13.5 in)' }]}
               hint="Brick wall on the 1st ring beam, under every ground floor wall"
             />
-            <NumField label="Raised Wall Height" unit="mm" step={25} min={50} value={fw.userHeightM ? Math.round(fw.userHeightM * 1000) : undefined}
-              hint="Brick height between the 1st beam (G.L.) and the plinth beam. Blank = automatic (plinth height minus the plinth beam depth). When entered, it sets the plinth height = this + the plinth beam depth."
-              onChange={(v) => setFw({ heightMm: v })} />
+            <NumField label="Raised Wall Height" unit="ft" step={0.25} min={0.2} value={fw.userHeightM ? Math.round((fw.userHeightM / 0.3048) * 100) / 100 : undefined}
+              hint="Brick height in feet between the 1st beam (G.L.) and the plinth beam (2 ft is usual). Blank = automatic (plinth height minus the plinth beam depth). When entered, it sets the plinth height = this + the plinth beam depth."
+              onChange={(v) => setFw({ heightMm: v === undefined ? undefined : Math.round(v * 304.8) })} />
             <label className="flex items-start gap-2 text-xs font-semibold text-slate-700 cursor-pointer sm:col-span-3">
               <input type="checkbox" data-testid="first-ring-beam-enabled" className="mt-0.5" checked={fw.firstBeamEnabled}
                 onChange={(e) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, enabled: e.target.checked } })} />

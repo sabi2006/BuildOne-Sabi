@@ -54,7 +54,7 @@
   "78": "2. Implemented Capabilities & File Changes",
   "79": "[id]/route.ts",
   "80": "calculateProject",
-  "81": "geometry3d.test.ts",
+  "81": "FoundationBasement3D.tsx",
   "82": "PHASE 5 STAGE 1 – TEST EXECUTION CONSISTENCY & FINAL VERIFICATION REPORT",
   "83": "3. Core Dependency Rules & Verification",
   "84": "react",
@@ -81,5 +81,6 @@
   "105": "4.3 RCC Concrete Volumetric Formulas & Aggregates",
   "106": "2. Phase-by-Phase Completion Breakdown",
   "107": "ScrollStoryScene.tsx",
-  "108": "StructurePreview3D.tsx"
+  "108": "StructurePreview3D.tsx",
+  "109": "scenarios.test.ts"
 }
