@@ -42,6 +42,7 @@ import {
   toMetersPlaster,
   resolvePlasterConfig,
   getRingBeamJunction,
+  computePlinthMasonry,
   getFullRoofJunction,
   getTopRccStructuralJunction,
   getStructuralRoofFootprint,
@@ -1497,12 +1498,17 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
           const tUnit = w.dimensions.thicknessUnit || (w.dimensions.unit === 'ft' ? 'in' : 'mm');
           return { x0: toMeters(w.start!.x, u), z0: -toMeters(w.start!.y, u), x1: toMeters(w.end!.x, u), z1: -toMeters(w.end!.y, u), thicknessM: Math.min(2, toMeters(w.dimensions.thickness, tUnit)) };
         }),
+        // brick foundation wall, 1st ring beam and raised wall (same runs, levels and sizes as the BOQ)
+        plinthMasonry: (() => {
+          const pm = computePlinthMasonry(model, detailedDesign);
+          return pm ? { runs: pm.runs.map(r => ({ x0: r.x0, z0: -r.y0, x1: r.x1, z1: -r.y1 })), wallThicknessM: pm.spec.thicknessM, beamWidthM: pm.beam ? pm.beam.widthMm / 1000 : undefined, levels: pm.levels } : undefined;
+        })(),
       });
     } catch (err) {
       console.warn('Detailed foundation geometry failed:', err);
       return null;
     }
-  }, [detailedDesign, groundPillars, groundFloorWalls, model.buildingUnit, model.buildingLength, model.buildingWidth]);
+  }, [detailedDesign, groundPillars, groundFloorWalls, model]);
   // When the detailed foundation is drawn it replaces the legacy footing meshes (they would overlap)
   // Once a detailed design exists it SUPERSEDES the legacy footing sketch: the legacy footings are a per-column estimate
   // sized from the plain founding depth. They ignore overlaps, raft/combined systems and the basement, so showing them
