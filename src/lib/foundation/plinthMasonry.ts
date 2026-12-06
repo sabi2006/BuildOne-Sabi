@@ -1,27 +1,28 @@
 // -------------------------------------------------------------
-// BRICK FOUNDATION WALL, 1st RCC RING BEAM AND RAISED BRICK WALL (below the plinth beam)
+// 1st RCC RING BEAM AND RAISED BRICK WALL (between G.L. and the plinth beam)
 //
 // Site sequence (from the footing up):
-//   footing -> pedestal -> brick foundation wall between the pedestals (earth / sand filling inside) -> 1st RCC ring beam at ground level (G.L.)
-//   -> raised brick wall (up to the underside of the plinth beam) -> plinth beam = 2nd RCC ring beam at the plinth level (the existing frame beam).
+//   footing -> pedestal (earth / sand filling between the pedestals) -> 1st RCC ring beam at ground level (G.L.), spanning pedestal to pedestal
+//   -> raised brick wall on it, up to the underside of the plinth beam -> plinth beam = 2nd RCC ring beam at the plinth level (the existing frame beam).
+// Below the 1st beam there is earth / sand, NOT brickwork.
 //
-// Pure: levels, the IS 456 sizing of the 1st ring beam and the quantities. Levels are in metres relative to the plinth level (0.00, up positive),
-// the frame of the 3D view, the BOQ and the BBS. The brick wall rests on the soil / P.C.C. below it and carries only itself and the beam: it is a
-// drawing and estimate convention, NOT a designed element (no bearing or stability check). The 1st ring beam is a nominal tie beam sized by the
-// IS 456 span / depth ratio and minimum steel rules: it is NOT checked for loads.
+// Pure: levels, the IS 456 design of the 1st ring beam and the quantities. Levels are in metres relative to the plinth level (0.00, up positive),
+// the frame of the 3D view, the BOQ and the BBS. The raised wall is a drawing and estimate convention, NOT a designed element (no stability
+// check). The 1st ring beam is designed for its own weight and the raised wall on it (flexure, shear and span / depth are checked), not for
+// the loads above the plinth beam (those go through the plinth beam to the columns).
 // -------------------------------------------------------------
 
 /** Structural Config inputs (all optional: blank = automatic) */
-export interface FoundationWallConfig {
-  /** Brick foundation wall and raised wall. Default on. */
+export interface PlinthMasonryConfig {
+  /** Master switch of the raised brick wall and the 1st ring beam. Default on. */
   enabled?: boolean;
-  /** Wall thickness, mm (default 230 = 9 in) */
+  /** Raised wall thickness, mm (default 230 = 9 in) */
   thicknessMm?: number;
-  /** 1st RCC ring beam on top of the foundation wall at ground level. Size blank = automatic (IS 456). */
+  /** 1st RCC ring beam at ground level. Size blank = automatic (IS 456 design). */
   firstBeam?: { enabled?: boolean; widthMm?: number; depthMm?: number };
 }
 
-export const FOUNDATION_WALL_DEFAULT_MM = 230;
+export const RAISED_WALL_DEFAULT_MM = 230;
 
 export interface PlinthMasonrySpec {
   enabled: boolean;
@@ -31,8 +32,8 @@ export interface PlinthMasonrySpec {
   userBeamDepthMm?: number;
 }
 
-export function resolvePlinthMasonry(c?: FoundationWallConfig): PlinthMasonrySpec {
-  const t = c?.thicknessMm && c.thicknessMm >= 100 ? c.thicknessMm : FOUNDATION_WALL_DEFAULT_MM;
+export function resolvePlinthMasonry(c?: PlinthMasonryConfig): PlinthMasonrySpec {
+  const t = c?.thicknessMm && c.thicknessMm >= 100 ? c.thicknessMm : RAISED_WALL_DEFAULT_MM;
   const w = c?.firstBeam?.widthMm, d = c?.firstBeam?.depthMm;
   return {
     enabled: c?.enabled !== false,
@@ -44,8 +45,6 @@ export function resolvePlinthMasonry(c?: FoundationWallConfig): PlinthMasonrySpe
 }
 
 export interface PlinthMasonryLevels {
-  /** Brick foundation wall: from the footing top up to the underside of the 1st ring beam (or G.L. without the beam) */
-  foundWall?: { bottomY: number; topY: number; heightM: number };
   /** 1st RCC ring beam: its top is at ground level */
   firstBeam?: { topY: number; bottomY: number; depthM: number };
   /** Raised brick wall: from G.L. up to the underside of the plinth beam */
@@ -56,29 +55,27 @@ const MIN_WALL_HEIGHT_M = 0.05;
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 
 /**
- * @param plinthHeightM        plinth level above G.L.
- * @param wallBottomY          top of the highest footing (the wall starts there); undefined = no designed footing, no foundation wall
- * @param firstBeamDepthM      depth of the 1st ring beam (0 / undefined = no beam)
- * @param plinthBeamDepthM     depth of the plinth beam (2nd ring beam), whose top is at the plinth level
+ * @param plinthHeightM      plinth level above G.L.
+ * @param firstBeamDepthM    depth of the 1st ring beam (0 / undefined = no beam)
+ * @param plinthBeamDepthM   depth of the plinth beam (2nd ring beam), whose top is at the plinth level
  */
-export function plinthMasonryLevels(a: { plinthHeightM: number; wallBottomY?: number; firstBeamDepthM?: number; plinthBeamDepthM: number }): PlinthMasonryLevels {
+export function plinthMasonryLevels(a: { plinthHeightM: number; firstBeamDepthM?: number; plinthBeamDepthM: number }): PlinthMasonryLevels {
   const out: PlinthMasonryLevels = {};
   const gl = -a.plinthHeightM;
   if (!(a.plinthHeightM > 0)) return out;
   const d1 = a.firstBeamDepthM && a.firstBeamDepthM > 0 ? a.firstBeamDepthM : 0;
   if (d1 > 0) out.firstBeam = { topY: r4(gl), bottomY: r4(gl - d1), depthM: r4(d1) };
-  if (a.wallBottomY !== undefined) {
-    const top = out.firstBeam ? out.firstBeam.bottomY : gl;
-    const h = top - a.wallBottomY;
-    if (h >= MIN_WALL_HEIGHT_M) out.foundWall = { bottomY: r4(a.wallBottomY), topY: r4(top), heightM: r4(h) };
-  }
   const rTop = -Math.max(0, a.plinthBeamDepthM);
   const rh = rTop - gl;
   if (rh >= MIN_WALL_HEIGHT_M) out.raisedWall = { bottomY: r4(gl), topY: r4(rTop), heightM: r4(rh) };
   return out;
 }
 
-// ---------------------------------------------------------------- 1st ring beam: IS 456 sizing and steel
+// ---------------------------------------------------------------- 1st ring beam: IS 456 design
+
+/** Unit weights, kN/m³ (IS 875 Part 1 values, rounded): reinforced concrete and brick masonry */
+export const UNIT_WEIGHT_CONCRETE = 25;
+export const UNIT_WEIGHT_BRICK_MASONRY = 19;
 
 export interface FirstBeamDesign {
   widthMm: number;
@@ -86,48 +83,109 @@ export interface FirstBeamDesign {
   effectiveDepthMm: number;
   coverMm: number;
   maxClearSpanM: number;
-  /** Ast,min = 0.85 b d / fy (IS 456 Cl. 26.5.1.1 a) */
+  /** Loads on the beam, kN/m: its own weight and the raised wall on it (service), and the design (factored) load */
+  selfWeightKnM: number;
+  wallLoadKnM: number;
+  factoredLoadKnM: number;
+  /** Design moment wu L² / 8 on the effective span (clear span + d, IS 456 Cl. 22.2) and the shear wu L / 2 */
+  muKnM: number;
+  muLimKnM: number;
+  vuKn: number;
+  tauVMpa: number;
+  tauCMpa: number;
+  /** Ast required for the moment, and the minimum 0.85 b d / fy (Cl. 26.5.1.1 a); the larger is provided */
+  astRequiredMm2: number;
   astMinMm2: number;
+  astProvidedMm2: number;
   bottomBars: { n: number; diaMm: number };
   topBars: { n: number; diaMm: number };
   stirrup: { diaMm: number; spacingMm: number };
-  sizedBy: { width: 'user' | 'wall thickness'; depth: 'user' | 'span / 20 (IS 456 Cl. 23.2.1)' };
+  sizedBy: { width: 'user' | 'wall thickness'; depth: 'user' | 'IS 456 (span / 20 and flexure)' };
+  /** What was checked and its result (never reported as an overall PASS: cracking, bearing on the pedestal and detailing are not checked) */
+  checks: Array<{ name: string; ok: boolean; note: string }>;
   notes: string[];
 }
 
 const BAR_AREA = (d: number) => (Math.PI * d * d) / 4;
 const ceilTo = (v: number, step: number) => Math.ceil(v / step - 1e-9) * step;
 const floorTo = (v: number, step: number) => Math.floor(v / step + 1e-9) * step;
+const TAU_C_MAX: Record<number, number> = { 15: 2.5, 20: 2.8, 25: 3.1, 30: 3.5, 35: 3.7 };
 
 /**
- * Nominal tie beam on the foundation wall. Depth: effective depth d = clear span / 20 (IS 456 Cl. 23.2.1 a, simply supported: the safe side for a beam
- * that is really supported all along its length by the wall), D = d + cover + stirrup + half the bar, rounded up to 25 mm, at least 150 mm (practice).
- * Width = wall thickness. Tension steel: Ast,min = 0.85 b d / fy (Cl. 26.5.1.1 a), bottom bars 12 mm, 2 hanger bars on top. Stirrups 8 mm at
- * min(0.75 d, 300 mm) (Cl. 26.5.1.5), not more than the spacing that gives Asv / (b sv) = 0.4 / (0.87 fy) (Cl. 26.5.1.6). Cover 30 mm
- * (moderate exposure, IS 456 Table 16). A user width / depth is used as given and the steel is derived from it.
+ * The 1st ring beam spans between the pedestals (clear span between their faces) and carries its own weight and the raised wall.
+ * Section: width = wall thickness (or the entered width); depth (auto) starts at d = clear span / 20 (IS 456 Cl. 23.2.1, simply supported) and grows in
+ * 25 mm steps until the factored moment is within the limiting moment (Cl. 38.1: Mu,lim = Ru,max b d², singly reinforced), D at least 150 mm (practice).
+ * Steel: Ast from Mu (Annex G-1.1), not less than 0.85 b d / fy (Cl. 26.5.1.1 a). Stirrups: 8 mm, 2-legged, from the shear (Cl. 40.4, tau_c as in the frame
+ * beam design of the app) or the minimum shear steel (Cl. 26.5.1.6), spacing at most 0.75 d or 300 mm (Cl. 26.5.1.5). Cover 30 mm (Table 16, moderate
+ * exposure). Simply supported moment wu L² / 8 (the pedestal restraint is ignored: the safe side). A size entered by the user is used as given and checked.
  */
-export function designFirstRingBeam(a: { maxClearSpanM: number; wallThicknessMm: number; fyMpa: number; userWidthMm?: number; userDepthMm?: number }): FirstBeamDesign {
-  const cover = 30, stirrupDia = 8, barDia = 12;
+export function designFirstRingBeam(a: {
+  maxClearSpanM: number; wallThicknessMm: number; raisedWallHeightM: number; fckMpa: number; fyMpa: number; userWidthMm?: number; userDepthMm?: number;
+}): FirstBeamDesign {
+  const cover = 30, stirrupDia = 8, assumedBarDia = 12;
+  const { fckMpa: fck, fyMpa: fy } = a;
   const b = a.userWidthMm ?? a.wallThicknessMm;
-  const dReq = (Math.max(0, a.maxClearSpanM) * 1000) / 20;
-  const autoD = Math.max(150, ceilTo(dReq + cover + stirrupDia + barDia / 2, 25));
-  const D = a.userDepthMm ?? autoD;
-  const d = Math.max(50, D - cover - stirrupDia - barDia / 2);
-  const astMin = (0.85 * b * d) / a.fyMpa;
-  const nBottom = Math.max(2, Math.ceil(astMin / BAR_AREA(barDia) - 1e-9));
+  const L = Math.max(0, a.maxClearSpanM);
+  const ruMax = (fy <= 415 ? 0.138 : fy <= 500 ? 0.133 : 0.130) * fck;
+  const wallLoad = UNIT_WEIGHT_BRICK_MASONRY * (a.wallThicknessMm / 1000) * Math.max(0, a.raisedWallHeightM);
+
+  const at = (D: number) => {
+    const d = Math.max(50, D - cover - stirrupDia - assumedBarDia / 2);
+    const self = UNIT_WEIGHT_CONCRETE * (b / 1000) * (D / 1000);
+    const wu = 1.5 * (self + wallLoad);
+    const leff = L + d / 1000;
+    const mu = (wu * leff * leff) / 8;
+    const muLim = (ruMax * b * d * d) / 1e6;
+    return { d, self, wu, mu, muLim };
+  };
+  let D = a.userDepthMm ?? Math.max(150, ceilTo((L * 1000) / 20 + cover + stirrupDia + assumedBarDia / 2, 25));
+  if (a.userDepthMm === undefined) while (at(D).mu > at(D).muLim && D < 750) D += 25;
+  const s = at(D);
+  const d = s.d;
+
+  const vu = (s.wu * L) / 2;
+  const astMin = (0.85 * b * d) / fy;
+  const term = 1 - (4.6 * s.mu * 1e6) / (fck * b * d * d);
+  const astCalc = term > 0 ? ((0.5 * fck) / fy) * (1 - Math.sqrt(term)) * b * d : (ruMax * b * d) / (0.87 * fy);
+  const astReq = Math.max(astCalc, astMin);
+  const ladder: Array<[number, number]> = [[2, 12], [3, 12], [2, 16], [3, 16], [4, 16]];
+  let bottom: { n: number; diaMm: number } | undefined;
+  for (const [n, dia] of ladder) if (astReq <= n * BAR_AREA(dia)) { bottom = { n, diaMm: dia }; break; }
+  if (!bottom) bottom = { n: Math.max(3, Math.ceil(astReq / BAR_AREA(20))), diaMm: 20 };
+  const astProvided = bottom.n * BAR_AREA(bottom.diaMm);
+  const top = { n: 2, diaMm: bottom.diaMm >= 16 ? 12 : 10 };
+
+  const tauV = (vu * 1000) / (b * d);
+  const pt = (astProvided / (b * d)) * 100;
+  const tauCMax = TAU_C_MAX[fck] ?? 2.8;
+  const tauC = Math.min(tauCMax, Math.max(0.30, 0.28 + pt * 0.35 * Math.sqrt(fck / 20)));
   const asv = 2 * BAR_AREA(stirrupDia);
-  const svShear = (asv * 0.87 * a.fyMpa) / (0.4 * b);
-  const sv = Math.max(75, floorTo(Math.min(0.75 * d, 300, svShear), 25));
-  const notes = [
-    'Nominal tie beam on the brick foundation wall, sized by the IS 456 span / depth ratio (Cl. 23.2.1) and the minimum steel rules (Cl. 26.5.1.1, 26.5.1.5, 26.5.1.6); NOT checked for loads.',
-    `Cover ${cover} mm (IS 456 Table 16, moderate exposure); bars ${barDia} mm, stirrups ${stirrupDia} mm (practice diameters).`,
+  const maxSv = Math.min(0.75 * d, 300);
+  const svCalc = tauV > tauC
+    ? (0.87 * fy * asv * d) / Math.max(1, vu * 1000 - tauC * b * d)
+    : (0.87 * fy * asv) / (0.4 * b);
+  const sv = Math.max(75, floorTo(Math.min(maxSv, svCalc), 25));
+
+  const ld = (L * 1000) / d;
+  const checks = [
+    { name: 'Flexure: Mu <= Mu,lim (singly reinforced, Cl. 38.1)', ok: s.mu <= s.muLim, note: `Mu ${s.mu.toFixed(1)} kNm, Mu,lim ${s.muLim.toFixed(1)} kNm` },
+    { name: 'Shear: tau_v <= tau_c,max (Table 20)', ok: tauV <= tauCMax, note: `tau_v ${tauV.toFixed(2)} MPa, tau_c,max ${tauCMax} MPa` },
+    { name: 'Span / depth <= 20 (Cl. 23.2.1, simply supported)', ok: ld <= 20 + 1e-9, note: `${ld.toFixed(1)}` },
   ];
-  if (a.userWidthMm !== undefined || a.userDepthMm !== undefined) notes.push('A size entered in the Structural Config is used as given; its steel follows the same minimum rules.');
+  const notes = [
+    `Designed for its own weight (${s.self.toFixed(2)} kN/m) and the raised brick wall on it (${wallLoad.toFixed(2)} kN/m): factored ${s.wu.toFixed(2)} kN/m on the effective span; moment wu L² / 8 (simply supported, the pedestal restraint is ignored). Unit weights ${UNIT_WEIGHT_CONCRETE} (concrete) and ${UNIT_WEIGHT_BRICK_MASONRY} kN/m³ (brick masonry) are IS 875 Part 1 values, rounded.`,
+    'Not checked: cracking, bearing on the pedestal, torsion, the loads above the plinth beam (they go through the plinth beam to the columns) and development length at the supports. Cover 30 mm (IS 456 Table 16, moderate exposure); bars 12 / 16 mm and stirrups 8 mm are practice choices; tau_c follows the frame beam design of the app.',
+  ];
+  if (a.userWidthMm !== undefined || a.userDepthMm !== undefined) notes.push('A size entered in the Structural Config is used as given and checked; the steel is designed for it.');
+  const fails = checks.filter(c => !c.ok);
+  if (fails.length) notes.push(`CHECK FAILED: ${fails.map(f => f.name).join('; ')}. Increase the depth / width.`);
   return {
-    widthMm: b, depthMm: D, effectiveDepthMm: Math.round(d), coverMm: cover, maxClearSpanM: a.maxClearSpanM,
-    astMinMm2: Math.round(astMin), bottomBars: { n: nBottom, diaMm: barDia }, topBars: { n: 2, diaMm: barDia }, stirrup: { diaMm: stirrupDia, spacingMm: sv },
-    sizedBy: { width: a.userWidthMm !== undefined ? 'user' : 'wall thickness', depth: a.userDepthMm !== undefined ? 'user' : 'span / 20 (IS 456 Cl. 23.2.1)' },
-    notes,
+    widthMm: b, depthMm: D, effectiveDepthMm: Math.round(d), coverMm: cover, maxClearSpanM: L,
+    selfWeightKnM: s.self, wallLoadKnM: wallLoad, factoredLoadKnM: s.wu, muKnM: s.mu, muLimKnM: s.muLim, vuKn: vu, tauVMpa: tauV, tauCMpa: tauC,
+    astRequiredMm2: Math.round(astReq), astMinMm2: Math.round(astMin), astProvidedMm2: Math.round(astProvided),
+    bottomBars: bottom, topBars: top, stirrup: { diaMm: stirrupDia, spacingMm: sv },
+    sizedBy: { width: a.userWidthMm !== undefined ? 'user' : 'wall thickness', depth: a.userDepthMm !== undefined ? 'user' : 'IS 456 (span / 20 and flexure)' },
+    checks, notes,
   };
 }
 
@@ -140,7 +198,6 @@ export interface PlinthMasonryQuantities {
   /** Σ clear length of the wall runs (between pillar faces), m */
   runLengthM: number;
   runCount: number;
-  foundWallM3: number;
   raisedWallM3: number;
   beamConcreteM3: number;
   beamSteelKg: number;
@@ -158,7 +215,6 @@ export function plinthMasonryQuantities(a: {
 }): PlinthMasonryQuantities {
   const runs = a.runLengthsM.filter(l => l > 0.01);
   const L = runs.reduce((s, l) => s + l, 0);
-  const foundWallM3 = a.levels.foundWall ? L * a.wallThicknessM * a.levels.foundWall.heightM : 0;
   const raisedWallM3 = a.levels.raisedWall ? L * a.wallThicknessM * a.levels.raisedWall.heightM : 0;
   let beamConcreteM3 = 0, beamBarsKg = 0, beamStirrupsKg = 0, stirrupCount = 0;
   if (a.levels.firstBeam && a.beam) {
@@ -173,20 +229,7 @@ export function plinthMasonryQuantities(a: {
   }
   return {
     runLengthM: L, runCount: runs.length,
-    foundWallM3, raisedWallM3, beamConcreteM3,
+    raisedWallM3, beamConcreteM3,
     beamSteelKg: beamBarsKg + beamStirrupsKg, beamBarsKg, beamStirrupsKg, stirrupCount,
   };
-}
-
-/** Top of the highest footing / raft (the brick foundation wall starts there), or undefined when no footing element is designed */
-export function foundationWallBottomY(a: {
-  elements: Array<{ depthMm?: number; system?: string }>; foundationDepthM: number; plinthHeightM: number; pccM: number;
-}): number | undefined {
-  let best: number | undefined;
-  for (const el of a.elements) {
-    if (!el.depthMm || el.system === 'pile') continue;
-    const top = -(a.foundationDepthM + a.plinthHeightM) + a.pccM + el.depthMm / 1000;
-    if (best === undefined || top > best) best = top;
-  }
-  return best;
 }

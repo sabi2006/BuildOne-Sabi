@@ -4,8 +4,8 @@ import { calculateProject, computePlinthMasonry, groundFloorWallRuns, DEFAULT_RC
 import { buildFoundation3DModel, findBoxOverlaps } from './geometry3d';
 
 /**
- * The brick foundation wall, the 1st RCC ring beam and the raised wall in the whole chain: walls -> runs -> levels -> 3D boxes -> bricks, mortar,
- * concrete and steel of the BOQ. Project: 4 pillars (9 in) at (10,8) (30,8) (30,22) (10,22) ft joined by 9 in walls.
+ * The 1st RCC ring beam (ground level) and the raised brick wall on it in the whole chain: walls -> runs -> levels -> 3D boxes -> bricks, mortar,
+ * concrete and steel of the BOQ. Below the 1st beam there is earth / sand: no brickwork. Project: 4 pillars (9 in) at (10,8) (30,8) (30,22) (10,22) ft joined by 9 in walls.
  */
 const FT = 0.3048;
 const wall = (id: string, sx: number, sy: number, ex: number, ey: number, len: number) => ({
@@ -47,23 +47,43 @@ describe('wall runs', () => {
 describe('computePlinthMasonry', () => {
   const r = proj();
   const pm = computePlinthMasonry(r.buildingModel as any, r.foundationBasementDesign)!;
-  it('has the levels of the site sequence: 1st beam top at G.L., foundation wall below it, raised wall above up to the plinth beam', () => {
+  it('has the levels of the site sequence: 1st beam top at G.L., raised wall above it up to the plinth beam, nothing brick below the beam', () => {
     expect(pm).toBeDefined();
     const gl = -0.45;
     expect(pm.levels.firstBeam!.topY).toBeCloseTo(gl, 4);
-    expect(pm.levels.foundWall!.topY).toBeCloseTo(pm.levels.firstBeam!.bottomY, 4);
     expect(pm.levels.raisedWall!.bottomY).toBeCloseTo(gl, 4);
     expect(pm.levels.raisedWall!.topY).toBeCloseTo(-FT, 4); // the plinth beam is 1 ft deep
-    expect(pm.levels.foundWall!.bottomY).toBeLessThan(pm.levels.firstBeam!.bottomY);
+    expect(pm.levels).not.toHaveProperty('foundWall');
+    expect(pm.quantities).not.toHaveProperty('foundWallM3');
   });
-  it('the beam is 230 mm wide (the wall) and sized from the 6.1 m clear span: d = 5867 / 20 = 293 mm -> D = ceil25(337) = 350 mm', () => {
+  it('the raised wall is 0.45 - 0.3048 = 0.145 m high', () => {
+    expect(pm.levels.raisedWall!.heightM).toBeCloseTo(0.1452, 3);
+  });
+  it('the beam is 230 mm wide (the wall) and sized from the 6.1 m clear span: d = 5867 / 20 = 293 mm -> D = ceil25(337) = 350 mm; designed for its weight and the raised wall', () => {
     expect(pm.beam!.widthMm).toBe(230);
     expect(pm.beam!.depthMm).toBe(350);
+    expect(pm.beam!.wallLoadKnM).toBeCloseTo(19 * 0.23 * pm.levels.raisedWall!.heightM, 3);
+    expect(pm.beam!.selfWeightKnM).toBeCloseTo(25 * 0.23 * 0.35, 3);
+    expect(pm.beam!.checks.every(c => c.ok)).toBe(true);
   });
   it('is off with the switch, without a plinth and with a basement', () => {
-    expect(computePlinthMasonry(proj({ foundationWall: { enabled: false } }).buildingModel as any, r.foundationBasementDesign)).toBeUndefined();
+    expect(computePlinthMasonry(proj({ plinthMasonry: { enabled: false } }).buildingModel as any, r.foundationBasementDesign)).toBeUndefined();
     const nb = proj({ foundationDetails: { selectionMode: 'manual', columnLoadSource: 'tributary', groundwaterDepthM: 8, plinthHeightM: 0 } as any });
     expect(computePlinthMasonry(nb.buildingModel as any, nb.foundationBasementDesign)).toBeUndefined();
+  });
+  it('a taller plinth gives a taller raised wall and a heavier-loaded beam', () => {
+    const tall = proj({ foundationDetails: { selectionMode: 'manual', columnLoadSource: 'tributary', groundwaterDepthM: 8, plinthHeightM: 0.9 } as any });
+    const t = computePlinthMasonry(tall.buildingModel as any, tall.foundationBasementDesign)!;
+    expect(t.levels.raisedWall!.heightM).toBeCloseTo(0.9 - FT, 3);
+    expect(t.beam!.wallLoadKnM).toBeGreaterThan(pm.beam!.wallLoadKnM);
+    expect(t.beam!.muKnM).toBeGreaterThan(pm.beam!.muKnM);
+  });
+  it('a size entered in the Structural Config is used and checked', () => {
+    const u = proj({ plinthMasonry: { firstBeam: { widthMm: 230, depthMm: 300 } } });
+    const x = computePlinthMasonry(u.buildingModel as any, u.foundationBasementDesign)!;
+    expect(x.beam!.depthMm).toBe(300);
+    expect(x.beam!.sizedBy.depth).toBe('user');
+    expect(x.levels.firstBeam!.depthM).toBeCloseTo(0.3, 4);
   });
 });
 
@@ -75,19 +95,18 @@ describe('3D boxes', () => {
     plinthMasonry: { runs: pm.runs.map(x => ({ x0: x.x0, z0: -x.y0, x1: x.x1, z1: -x.y1 })), wallThicknessM: pm.spec.thicknessM, beamWidthM: pm.beam!.widthMm / 1000, levels: pm.levels },
   });
   const of = (k: string) => g.boxes.filter(b => b.kind === k);
-  it('one foundation wall, one 1st beam and one raised wall box per run, at the levels, none engineered (never PASS)', () => {
-    expect(of('found_wall').length).toBe(4);
-    expect(of('found_beam').length).toBe(4);
+  it('one 1st beam and one raised wall box per run, at the levels, none engineered (never PASS); no foundation wall box at all', () => {
+    expect(of('first_beam').length).toBe(4);
     expect(of('raised_wall').length).toBe(4);
-    const fw = of('found_wall')[0], fb = of('found_beam')[0], rw = of('raised_wall')[0];
-    expect(fw.center[1] - fw.size[1] / 2).toBeCloseTo(pm.levels.foundWall!.bottomY, 3);
+    expect(g.boxes.some(b => (b.kind as string) === 'found_wall' || (b.kind as string) === 'found_beam')).toBe(false);
+    const fb = of('first_beam')[0], rw = of('raised_wall')[0];
     expect(fb.center[1] + fb.size[1] / 2).toBeCloseTo(-0.45, 3);
+    expect(fb.center[1] - fb.size[1] / 2).toBeCloseTo(-0.45 - 0.35, 3);
     expect(rw.center[1] + rw.size[1] / 2).toBeCloseTo(-FT, 3);
-    expect([...of('found_wall'), ...of('found_beam'), ...of('raised_wall')].every(b => b.status === 'NOT_VERIFIED')).toBe(true);
+    expect([...of('first_beam'), ...of('raised_wall')].every(b => b.status === 'NOT_VERIFIED')).toBe(true);
   });
-  it('the layers stack without a gap: wall top = beam bottom, beam top = raised wall bottom', () => {
-    const fw = of('found_wall')[0], fb = of('found_beam')[0], rw = of('raised_wall')[0];
-    expect(fw.center[1] + fw.size[1] / 2).toBeCloseTo(fb.center[1] - fb.size[1] / 2, 3);
+  it('the layers stack without a gap: 1st beam top = raised wall bottom', () => {
+    const fb = of('first_beam')[0], rw = of('raised_wall')[0];
     expect(fb.center[1] + fb.size[1] / 2).toBeCloseTo(rw.center[1] - rw.size[1] / 2, 3);
   });
   it('adds no overlap to the foundation (the layers are excluded like the sand filling)', () => {
@@ -97,12 +116,12 @@ describe('3D boxes', () => {
 
 describe('BOQ', () => {
   const on = proj();
-  const off = proj({ foundationWall: { enabled: false } });
-  const noBeam = proj({ foundationWall: { firstBeam: { enabled: false } } });
+  const off = proj({ plinthMasonry: { enabled: false } });
+  const noBeam = proj({ plinthMasonry: { firstBeam: { enabled: false } } });
   const pm = computePlinthMasonry(on.buildingModel as any, on.foundationBasementDesign)!;
 
-  it('adds bricks: the wall volumes / the volume of one brick with its joints (230 × 75 × 115 mm + 10 mm joints), plus the wastage of the project (hand derivation)', () => {
-    const vol = pm.quantities.foundWallM3 + pm.quantities.raisedWallM3;
+  it('adds bricks: the raised wall volume / the volume of one brick with its joints (230 × 75 × 115 mm + 10 mm joints), plus the wastage of the project (hand derivation)', () => {
+    const vol = pm.quantities.raisedWallM3;
     const eff = (0.23 + 0.01) * (0.075 + 0.01) * (0.115 + 0.01);
     const expected = Math.ceil((vol / eff) * (1 + on.wastagePercentage / 100));
     expect(bricks(on) - bricks(off)).toBeGreaterThanOrEqual(expected - 1);
@@ -125,20 +144,22 @@ describe('BOQ', () => {
   it('the totals of the result include the new brickwork (bricks, cost)', () => {
     expect(on.totalBricks).toBe(bricks(on));
     expect(on.totalCost!).toBeGreaterThan(off.totalCost!);
-    expect(on.floorMasonryEstimates!.some(f => f.floorId === 'foundation-brickwork')).toBe(true);
-    expect(off.floorMasonryEstimates!.some(f => f.floorId === 'foundation-brickwork')).toBe(false);
+    expect(on.floorMasonryEstimates!.some(f => f.floorId === 'plinth-brickwork')).toBe(true);
+    expect(off.floorMasonryEstimates!.some(f => f.floorId === 'plinth-brickwork')).toBe(false);
   });
-  it('a 115 mm wall needs half the foundation brickwork of a 230 mm wall (same height)', () => {
-    const thin = proj({ foundationWall: { thicknessMm: 115, firstBeam: { enabled: false } } });
-    const thick = proj({ foundationWall: { thicknessMm: 230, firstBeam: { enabled: false } } });
-    const v = (x: any) => { const q = computePlinthMasonry(x.buildingModel, x.foundationBasementDesign)!.quantities; return q.foundWallM3 + q.raisedWallM3; };
+  it('a 115 mm wall needs half the brickwork of a 230 mm wall (same height)', () => {
+    const thin = proj({ plinthMasonry: { thicknessMm: 115, firstBeam: { enabled: false } } });
+    const thick = proj({ plinthMasonry: { thicknessMm: 230, firstBeam: { enabled: false } } });
+    const v = (x: any) => computePlinthMasonry(x.buildingModel, x.foundationBasementDesign)!.quantities.raisedWallM3;
     expect(v(thin)).toBeCloseTo(v(thick) / 2, 3);
   });
-  it('states what is counted in the assumptions', () => {
+  it('states what is counted in the assumptions: the raised wall, the designed 1st beam with its checks, and that below the beam is earth / sand', () => {
     const a = on.buildingBOQ!.assumptions.join(' ');
-    expect(a).toContain('Brick foundation wall');
+    expect(a).toContain('Raised brick wall');
+    expect(a).toContain('Below the 1st ring beam there is earth / sand, no brickwork');
     expect(a).toContain('1st RCC ring beam');
-    expect(a).toContain('not checked for loads');
-    expect(off.buildingBOQ!.assumptions.join(' ')).toContain('No brick foundation wall is counted');
+    expect(a).toContain('Checks done: flexure, shear, span / depth');
+    expect(a).not.toContain('Brick foundation wall');
+    expect(off.buildingBOQ!.assumptions.join(' ')).toContain('No raised brick wall is counted');
   });
 });

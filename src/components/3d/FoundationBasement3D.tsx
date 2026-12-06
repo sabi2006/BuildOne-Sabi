@@ -24,8 +24,7 @@ const KIND_COLOR: Record<BoxSpec['kind'], string> = {
   dpc: '#0f172a',
   floor: '#9ca3af',
   floor_finish: '#d6d3cb',
-  found_wall: '#c2410c',
-  found_beam: '#94a3b8',
+  first_beam: '#94a3b8',
   raised_wall: '#ea580c',
 };
 const BAR_COLOR: Record<BarSpec['kind'], string> = {

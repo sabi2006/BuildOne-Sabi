@@ -94,9 +94,9 @@ export function FoundationBasementPanel({ config, onChange, design }: Props) {
     onChange({ foundationDetails: { ...fd, ...patch } });
   const setInv = (patch: Partial<FoundationDetailsConfig['investigation']>) =>
     setFd({ investigation: { ...fd.investigation, ...patch } });
-  const fw = resolvePlinthMasonry(config.foundationWall);
-  const setFw = (patch: NonNullable<BuildingConfig['foundationWall']>) =>
-    onChange({ foundationWall: { ...config.foundationWall, ...patch } });
+  const fw = resolvePlinthMasonry(config.plinthMasonry);
+  const setFw = (patch: NonNullable<BuildingConfig['plinthMasonry']>) =>
+    onChange({ plinthMasonry: { ...config.plinthMasonry, ...patch } });
   const setBs = (patch: Partial<BasementConfig>) =>
     onChange({ basement: { ...bs, ...patch } });
 
@@ -511,39 +511,39 @@ export function FoundationBasementPanel({ config, onChange, design }: Props) {
         );
       })()}
 
-      <Section title="Brick Foundation Wall & 1st RCC Ring Beam" defaultOpen={false}>
+      <Section title="1st RCC Ring Beam & Raised Brick Wall" defaultOpen={false}>
         <div className="text-[11px] text-slate-600">
-          From the footing up: <b>brick foundation wall</b> between the pedestals (the earth / sand filling lies inside), the <b>1st RCC ring beam</b> at ground level (G.L.),
-          the <b>raised brick wall</b> up to the plinth beam, and the plinth beam (2nd ring beam, at the plinth level). Counted in the bricks, mortar, cement, sand, concrete and steel.
-          The raised wall height = Plinth Height (above) minus the plinth beam depth. Not used with a basement.
+          From the footing up: pedestals with earth / sand between them, the <b>1st RCC ring beam</b> at ground level (G.L.) spanning pedestal to pedestal, the <b>raised brick wall</b> on it
+          up to the plinth beam, and the plinth beam (2nd ring beam, at the plinth level). Below the 1st beam there is earth / sand, no brickwork. Counted in the bricks, mortar, cement,
+          sand, concrete and steel. The raised wall height = Plinth Height (above) minus the plinth beam depth. Not used with a basement.
         </div>
         <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
           <input type="checkbox" data-testid="foundation-wall-enabled" className="h-4 w-4" checked={fw.enabled}
             onChange={(e) => setFw({ enabled: e.target.checked })} />
-          Brick foundation wall and raised wall
+          1st ring beam and raised brick wall
         </label>
         {fw.enabled && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <SelectField
-              label="Wall Thickness"
+              label="Raised Wall Thickness"
               value={String(Math.round(fw.thicknessM * 1000))}
               onChange={(v) => setFw({ thicknessMm: Number(v) })}
               options={[{ id: '115', label: '115 mm (4.5 in)' }, { id: '230', label: '230 mm (9 in)' }, { id: '345', label: '345 mm (13.5 in)' }]}
-              hint="Brick wall under every ground floor wall"
+              hint="Brick wall on the 1st ring beam, under every ground floor wall"
             />
             <label className="flex items-start gap-2 text-xs font-semibold text-slate-700 cursor-pointer sm:col-span-2">
               <input type="checkbox" data-testid="first-ring-beam-enabled" className="mt-0.5" checked={fw.firstBeamEnabled}
-                onChange={(e) => setFw({ firstBeam: { ...config.foundationWall?.firstBeam, enabled: e.target.checked } })} />
+                onChange={(e) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, enabled: e.target.checked } })} />
               <span>1st RCC ring beam at ground level
-                <span className="block font-normal text-[11px] text-slate-500">Nominal tie beam on the foundation wall. Leave the size blank for the automatic size: depth from the clear span / 20 (IS 456 Cl. 23.2.1), width = wall thickness, minimum steel (Cl. 26.5.1.1), stirrups per Cl. 26.5.1.5 and 26.5.1.6. Not checked for loads.</span>
+                <span className="block font-normal text-[11px] text-slate-500">Designed to IS 456 for its own weight and the raised wall on it (flexure, shear, span / depth). Leave the size blank for the automatic size: width = wall thickness, depth from span / 20 and the flexure limit. A size you enter is used as given and checked.</span>
               </span>
             </label>
             {fw.firstBeamEnabled && (
               <>
                 <NumField label="1st Beam Width" unit="mm" step={5} min={100} value={fw.userBeamWidthMm}
-                  hint="Blank = wall thickness" onChange={(v) => setFw({ firstBeam: { ...config.foundationWall?.firstBeam, widthMm: v } })} />
+                  hint="Blank = wall thickness" onChange={(v) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, widthMm: v } })} />
                 <NumField label="1st Beam Depth" unit="mm" step={5} min={100} value={fw.userBeamDepthMm}
-                  hint="Blank = automatic (span / 20)" onChange={(v) => setFw({ firstBeam: { ...config.foundationWall?.firstBeam, depthMm: v } })} />
+                  hint="Blank = automatic" onChange={(v) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, depthMm: v } })} />
               </>
             )}
           </div>

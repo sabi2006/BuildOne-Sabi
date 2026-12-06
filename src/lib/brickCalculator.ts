@@ -20,7 +20,7 @@ import { rccMix, pccMix, type MixPerM3 } from './concreteMix';
 import { computeFoundationBasementDesign, isDetailedDesignRequested, type FoundationBasementIntegration } from './foundation/integration';
 import { resolveFoundationDetails } from './foundation/types';
 import { beamStripsAreaInRect, type PlanBeam } from './foundation/floorBeams';
-import { resolvePlinthMasonry, plinthMasonryLevels, designFirstRingBeam, plinthMasonryQuantities, foundationWallBottomY, type PlinthMasonryLevels, type PlinthMasonryQuantities, type FirstBeamDesign, type PlinthMasonrySpec } from './foundation/plinthMasonry';
+import { resolvePlinthMasonry, plinthMasonryLevels, designFirstRingBeam, plinthMasonryQuantities, type PlinthMasonryLevels, type PlinthMasonryQuantities, type FirstBeamDesign, type PlinthMasonrySpec } from './foundation/plinthMasonry';
 import { FLOOR_WALL_INSET_M, FLOOR_CONCRETE_M, FLOOR_FINISH_M } from './foundation/geometry3d';
 import { buildFoundationBasementQuantities, priceFoundationBasement, type FoundationBasementQuantities, type FoundationBasementCosts } from './foundation/boq';
 import type { ColumnRebarOverride, RebarCheck } from './rebarChecks';
@@ -4725,27 +4725,30 @@ export interface PlinthMasonryResult {
 }
 
 /**
- * Brick foundation wall + 1st RCC ring beam + raised brick wall under the ground floor walls (see foundation/plinthMasonry.ts): the runs,
- * levels, the IS 456 sized beam and the quantities. Undefined when switched off, with a basement, without a plinth or without a designed footing.
- * One source for the 3D view, the brickwork totals and the BOQ.
+ * 1st RCC ring beam (at ground level, between the pedestals) + raised brick wall on it up to the plinth beam (see foundation/plinthMasonry.ts):
+ * the runs, levels, the IS 456 designed beam and the quantities. Undefined when switched off, with a basement, without a plinth or without walls.
+ * One source for the 3D view, the brickwork totals and the BOQ. Below the beam there is earth / sand, not brickwork.
  */
 export function computePlinthMasonry(model: BuildingModel, design?: FoundationBasementIntegration): PlinthMasonryResult | undefined {
-  const spec = resolvePlinthMasonry(model.buildingConfig?.foundationWall);
+  const spec = resolvePlinthMasonry(model.buildingConfig?.plinthMasonry);
   const floor = model.floors?.[0];
   if (!spec.enabled || !floor || !design) return undefined;
-  const sum = design.summary;
-  const plinthH = sum.plinthHeightM ?? 0;
+  const plinthH = design.summary.plinthHeightM ?? 0;
   if (design.basement?.enabled || !(plinthH > 0)) return undefined;
   const runs = groundFloorWallRuns(model);
   if (runs.length === 0) return undefined;
-  const wallBottomY = foundationWallBottomY({ elements: design.foundation?.elements ?? [], foundationDepthM: sum.foundationDepthM, plinthHeightM: plinthH, pccM: sum.pccThicknessMm / 1000 });
   const plinthBeamDepthM = getRingBeamJunction(floor, model, 0).ringBeamHeight;
+  const raisedWallHeightM = plinthMasonryLevels({ plinthHeightM: plinthH, plinthBeamDepthM }).raisedWall?.heightM ?? 0;
   const steel = model.buildingConfig?.steelGrade || 'Fe500';
   const fy = steel === 'Fe415' ? 415 : steel === 'Fe550' ? 550 : 500;
+  const fck = Number((model.buildingConfig?.concreteGrade || 'M20').replace('M', '')) || 20;
   const beam = spec.firstBeamEnabled
-    ? designFirstRingBeam({ maxClearSpanM: Math.max(...runs.map(r => r.lengthM)), wallThicknessMm: spec.thicknessM * 1000, fyMpa: fy, userWidthMm: spec.userBeamWidthMm, userDepthMm: spec.userBeamDepthMm })
+    ? designFirstRingBeam({
+      maxClearSpanM: Math.max(...runs.map(r => r.lengthM)), wallThicknessMm: spec.thicknessM * 1000, raisedWallHeightM, fckMpa: fck, fyMpa: fy,
+      userWidthMm: spec.userBeamWidthMm, userDepthMm: spec.userBeamDepthMm,
+    })
     : undefined;
-  const levels = plinthMasonryLevels({ plinthHeightM: plinthH, wallBottomY, firstBeamDepthM: beam ? beam.depthMm / 1000 : undefined, plinthBeamDepthM });
+  const levels = plinthMasonryLevels({ plinthHeightM: plinthH, firstBeamDepthM: beam ? beam.depthMm / 1000 : undefined, plinthBeamDepthM });
   const quantities = plinthMasonryQuantities({ runLengthsM: runs.map(r => r.lengthM), wallThicknessM: spec.thicknessM, levels, beam });
   return { spec, runs, levels, beam, quantities };
 }
@@ -5415,10 +5418,10 @@ export function calculateBuildingBOQ(params: {
       ? `Foundation sand (site practice, not code values): sand bed ${fbq!.sandBedMm} mm under the P.C.C. and the plinth filling, each × 1.15 (loose = compacted × 1.15)${fbq!.sandBackfillM3 > 0 ? '; pits backfilled with sand' : '; pits backfilled with excavated soil'}.`
       : 'Foundation sand follows the legacy footing estimate (sand bed per footing).',
     plinthMasonry
-      ? `Brick foundation wall and raised wall under the ground floor walls: ${r1(plinthMasonry.quantities.runLengthM)} m of wall (between pillar faces), ${Math.round(plinthMasonry.spec.thicknessM * 1000)} mm thick, ${plinthMasonry.levels.foundWall ? `foundation wall ${r1(plinthMasonry.quantities.foundWallM3)} m³ (${plinthMasonry.levels.foundWall.heightM.toFixed(2)} m high)` : 'no foundation wall (no designed footing, or it is lower than 50 mm)'}, ${plinthMasonry.levels.raisedWall ? `raised wall ${r1(plinthMasonry.quantities.raisedWallM3)} m³ (${plinthMasonry.levels.raisedWall.heightM.toFixed(2)} m high)` : 'no raised wall (plinth height less than the plinth beam depth + 50 mm)'}; counted in the bricks, mortar, cement and sand (a convention, not a designed or checked element).`
-      : 'No brick foundation wall is counted (switched off, a basement, no plinth or no designed footing).',
+      ? `Raised brick wall under the ground floor walls (G.L. to the plinth beam): ${r1(plinthMasonry.quantities.runLengthM)} m of wall (between pillar faces), ${Math.round(plinthMasonry.spec.thicknessM * 1000)} mm thick, ${plinthMasonry.levels.raisedWall ? `${r1(plinthMasonry.quantities.raisedWallM3)} m³, ${plinthMasonry.levels.raisedWall.heightM.toFixed(2)} m high (plinth height minus the plinth beam depth)` : 'none (plinth height less than the plinth beam depth + 50 mm)'}; counted in the bricks, mortar, cement and sand (a convention, not a designed element). Below the 1st ring beam there is earth / sand, no brickwork.`
+      : 'No raised brick wall is counted (switched off, a basement, no plinth or no ground floor walls).',
     plinthMasonry?.beam && plinthMasonry.levels.firstBeam
-      ? `1st RCC ring beam at ground level: ${plinthMasonry.beam.widthMm} × ${plinthMasonry.beam.depthMm} mm (${plinthMasonry.beam.sizedBy.depth === 'user' ? 'size entered' : 'depth from span / 20, IS 456 Cl. 23.2.1; width = wall thickness'}), ${plinthMasonry.beam.bottomBars.n} - ${plinthMasonry.beam.bottomBars.diaMm} mm bottom (Ast,min 0.85 b d / fy, Cl. 26.5.1.1), ${plinthMasonry.beam.topBars.n} - ${plinthMasonry.beam.topBars.diaMm} mm top, ${plinthMasonry.beam.stirrup.diaMm} mm stirrups @ ${plinthMasonry.beam.stirrup.spacingMm} mm (Cl. 26.5.1.5, 26.5.1.6): ${r1(plinthMasonry.quantities.beamConcreteM3 * 100) / 100} m³ concrete and ${r1(plinthMasonry.quantities.beamSteelKg)} kg steel in the beams. A nominal tie beam, not checked for loads; its shuttering is not counted.`
+      ? `1st RCC ring beam at ground level, between the pedestals: ${plinthMasonry.beam.widthMm} × ${plinthMasonry.beam.depthMm} mm (${plinthMasonry.beam.sizedBy.depth === 'user' ? 'size entered' : 'depth from span / 20 and the flexure limit; width = wall thickness'}), designed for its weight and the raised wall on it: wu ${plinthMasonry.beam.factoredLoadKnM.toFixed(1)} kN/m, Mu ${plinthMasonry.beam.muKnM.toFixed(1)} kNm, Vu ${plinthMasonry.beam.vuKn.toFixed(1)} kN; ${plinthMasonry.beam.bottomBars.n} - ${plinthMasonry.beam.bottomBars.diaMm} mm bottom (Ast ${plinthMasonry.beam.astProvidedMm2} mm², min ${plinthMasonry.beam.astMinMm2}), ${plinthMasonry.beam.topBars.n} - ${plinthMasonry.beam.topBars.diaMm} mm top, ${plinthMasonry.beam.stirrup.diaMm} mm stirrups @ ${plinthMasonry.beam.stirrup.spacingMm} mm (IS 456 Cl. 26.5.1.1, 26.5.1.5, 26.5.1.6, 38.1, 40): ${Math.round(plinthMasonry.quantities.beamConcreteM3 * 100) / 100} m³ concrete and ${r1(plinthMasonry.quantities.beamSteelKg)} kg steel in the beams. Checks done: flexure, shear, span / depth${plinthMasonry.beam.checks.every(c => c.ok) ? ' (all within limits)' : ' (SOME FAILED: increase the size)'}; cracking, bearing on the pedestal and development length are not checked; its shuttering is not counted.`
       : 'No 1st RCC ring beam is counted.',
     fbq && !fbq.basementEnabled && fbq.floorAreaM2 > 0
       ? `Ground floor: ${r1(fbq.floorAreaM2)} m² between the plinth beams (the ${r1(fbq.floorBeamAreaM2)} m² of plinth beam strips inside the floor is not counted again), ${Math.round(FLOOR_CONCRETE_M * 1000)} mm plain concrete (P.C.C. mix, no steel) + ${Math.round(FLOOR_FINISH_M * 1000)} mm cement mortar finish (practice split, not a code value).`
@@ -6238,11 +6241,11 @@ export const calculateProject = (
     }
   }
 
-  // Brick foundation wall and raised brick wall under the ground floor walls (needs the designed footings, so it is added after the design):
+  // Raised brick wall between the 1st ring beam (G.L.) and the plinth beam, under the ground floor walls (needs the plinth height of the design, so it is added after the design):
   // one more masonry entry, counted like a floor (bricks, wastage, mortar, cement, sand), so every total below includes it
   const plinthMasonry = project.buildingModel ? computePlinthMasonry(project.buildingModel, foundationBasementDesign) : undefined;
   if (plinthMasonry) {
-    const vol = plinthMasonry.quantities.foundWallM3 + plinthMasonry.quantities.raisedWallM3;
+    const vol = plinthMasonry.quantities.raisedWallM3;
     if (vol > 0.0001 && effectiveBrickVolume > 0) {
       const baseExact = vol / effectiveBrickVolume;
       const base = Math.ceil(baseExact);
@@ -6254,7 +6257,7 @@ export const calculateProject = (
       const sandVol = ratioSum > 0 ? dry * (ratioSand / ratioSum) : 0;
       const bags = Math.ceil(cementVol / 0.0347);
       const entry: FloorMasonryEstimate = {
-        floorId: 'foundation-brickwork', floorName: 'Foundation & plinth brickwork', floorLevel: -1,
+        floorId: 'plinth-brickwork', floorName: 'Plinth brickwork (raised wall)', floorLevel: -1,
         grossWallArea: 0, openingArea: 0, netWallArea: 0, netWallVolume: vol,
         brickVolume, effectiveBrickVolume, baseBrickQuantityExact: baseExact, baseBrickQuantity: base,
         wastagePercentage, wastageBricks: Math.max(0, purchase - base), finalBrickQuantityExact: finalExact, purchaseBrickQuantity: purchase,

@@ -1,112 +1,159 @@
-import { resolvePlinthMasonry, plinthMasonryLevels, designFirstRingBeam, plinthMasonryQuantities, foundationWallBottomY } from './plinthMasonry';
+import {
+  resolvePlinthMasonry, plinthMasonryLevels, designFirstRingBeam, plinthMasonryQuantities,
+  UNIT_WEIGHT_CONCRETE, UNIT_WEIGHT_BRICK_MASONRY, FIRST_BEAM_LAP_FACTOR,
+} from './plinthMasonry';
 
-/** Brick foundation wall, 1st RCC ring beam and raised wall: levels, IS 456 sizing and quantities (hand-derived) */
+/**
+ * 1st RCC ring beam (G.L.) + raised brick wall (G.L. to the plinth beam). Below the 1st beam: earth / sand, no brickwork.
+ * Every number is derived by hand in the comments.
+ */
 describe('resolvePlinthMasonry', () => {
-  it('is on by default with a 230 mm wall and an automatic 1st beam', () => {
-    const r = resolvePlinthMasonry();
-    expect(r).toMatchObject({ enabled: true, thicknessM: 0.23, firstBeamEnabled: true });
-    expect(r.userBeamWidthMm).toBeUndefined();
+  it('defaults: on, 230 mm wall, 1st beam on with an automatic size', () => {
+    const s = resolvePlinthMasonry();
+    expect(s).toEqual({ enabled: true, thicknessM: 0.23, firstBeamEnabled: true, userBeamWidthMm: undefined, userBeamDepthMm: undefined });
   });
-  it('takes the entered values and the off switches; a nonsense thickness falls back to 230', () => {
-    expect(resolvePlinthMasonry({ enabled: false }).enabled).toBe(false);
-    expect(resolvePlinthMasonry({ thicknessMm: 115, firstBeam: { enabled: false, widthMm: 300, depthMm: 350 } })).toMatchObject({ thicknessM: 0.115, firstBeamEnabled: false, userBeamWidthMm: 300, userBeamDepthMm: 350 });
-    expect(resolvePlinthMasonry({ thicknessMm: 10 }).thicknessM).toBe(0.23);
+  it('takes the entered values; a nonsense thickness or size falls back to automatic', () => {
+    const s = resolvePlinthMasonry({ enabled: false, thicknessMm: 115, firstBeam: { enabled: false, widthMm: 200, depthMm: 300 } });
+    expect(s).toMatchObject({ enabled: false, thicknessM: 0.115, firstBeamEnabled: false, userBeamWidthMm: 200, userBeamDepthMm: 300 });
+    const bad = resolvePlinthMasonry({ thicknessMm: 20, firstBeam: { widthMm: -5, depthMm: 0 } });
+    expect(bad.thicknessM).toBe(0.23);
+    expect(bad.userBeamWidthMm).toBeUndefined();
+    expect(bad.userBeamDepthMm).toBeUndefined();
   });
 });
 
-describe('plinthMasonryLevels', () => {
-  // plinth level 0, G.L. -0.45, footing top -1.20, 1st beam 0.25 deep, plinth beam 0.3048 deep
-  const lv = plinthMasonryLevels({ plinthHeightM: 0.45, wallBottomY: -1.2, firstBeamDepthM: 0.25, plinthBeamDepthM: 0.3048 });
-  it('the 1st ring beam top is at ground level and it is 0.25 m deep', () => {
-    expect(lv.firstBeam).toEqual({ topY: -0.45, bottomY: -0.7, depthM: 0.25 });
+describe('plinthMasonryLevels (relative to the plinth level, up positive)', () => {
+  it('plinth 0.45 m, plinth beam 0.30 m, 1st beam 0.25 m: G.L. = -0.45; 1st beam -0.45 .. -0.70; raised wall -0.45 .. -0.30 (0.15 m)', () => {
+    const l = plinthMasonryLevels({ plinthHeightM: 0.45, firstBeamDepthM: 0.25, plinthBeamDepthM: 0.30 });
+    expect(l.firstBeam).toEqual({ topY: -0.45, bottomY: -0.7, depthM: 0.25 });
+    expect(l.raisedWall).toEqual({ bottomY: -0.45, topY: -0.3, heightM: 0.15 });
   });
-  it('the foundation wall goes from the footing top up to the underside of the 1st beam', () => {
-    expect(lv.foundWall).toEqual({ bottomY: -1.2, topY: -0.7, heightM: 0.5 });
+  it('there is no foundation wall level: nothing between the footing and the 1st beam but earth / sand', () => {
+    const l = plinthMasonryLevels({ plinthHeightM: 0.6, firstBeamDepthM: 0.3, plinthBeamDepthM: 0.3 });
+    expect(Object.keys(l).sort()).toEqual(['firstBeam', 'raisedWall']);
   });
-  it('the raised wall goes from G.L. up to the underside of the plinth beam: 0.45 - 0.3048 = 0.1452 m', () => {
-    expect(lv.raisedWall).toEqual({ bottomY: -0.45, topY: -0.3048, heightM: 0.1452 });
+  it('the raised wall is the plinth height minus the plinth beam depth: 0.9 - 0.3 = 0.6 m', () => {
+    expect(plinthMasonryLevels({ plinthHeightM: 0.9, plinthBeamDepthM: 0.3 }).raisedWall!.heightM).toBeCloseTo(0.6, 4);
   });
-  it('without the 1st beam the foundation wall goes up to G.L.', () => {
-    const l = plinthMasonryLevels({ plinthHeightM: 0.45, wallBottomY: -1.2, plinthBeamDepthM: 0.3048 });
+  it('no raised wall when it would be lower than 50 mm (plinth 0.33, beam 0.30 -> 30 mm); no 1st beam without a depth', () => {
+    const l = plinthMasonryLevels({ plinthHeightM: 0.33, plinthBeamDepthM: 0.30 });
+    expect(l.raisedWall).toBeUndefined();
     expect(l.firstBeam).toBeUndefined();
-    expect(l.foundWall).toEqual({ bottomY: -1.2, topY: -0.45, heightM: 0.75 });
   });
-  it('a wall lower than 50 mm is not drawn or counted; no footing = no foundation wall; no plinth = nothing', () => {
-    expect(plinthMasonryLevels({ plinthHeightM: 0.33, wallBottomY: -1.2, plinthBeamDepthM: 0.3048 }).raisedWall).toBeUndefined();
-    expect(plinthMasonryLevels({ plinthHeightM: 0.45, firstBeamDepthM: 0.25, plinthBeamDepthM: 0.3048 }).foundWall).toBeUndefined();
-    expect(plinthMasonryLevels({ plinthHeightM: 0, wallBottomY: -1.2, firstBeamDepthM: 0.25, plinthBeamDepthM: 0.3048 })).toEqual({});
-  });
-  it('a taller plinth gives the 2 ft raised wall of the site sketch: 0.9 - 0.3048 = 0.5952 m', () => {
-    expect(plinthMasonryLevels({ plinthHeightM: 0.9, plinthBeamDepthM: 0.3048 }).raisedWall!.heightM).toBeCloseTo(0.5952, 4);
+  it('nothing without a plinth', () => {
+    expect(plinthMasonryLevels({ plinthHeightM: 0, firstBeamDepthM: 0.3, plinthBeamDepthM: 0.3 })).toEqual({});
   });
 });
 
-describe('designFirstRingBeam (IS 456)', () => {
-  // clear span 3.0 m, wall 230 mm, Fe500: d = 3000 / 20 = 150 (Cl. 23.2.1); D = ceil25(150 + 30 + 8 + 6 = 194) = 200
-  const b = designFirstRingBeam({ maxClearSpanM: 3, wallThicknessMm: 230, fyMpa: 500 });
-  it('width = wall thickness, depth from the span / 20 rounded up to 25 mm', () => {
-    expect(b.widthMm).toBe(230);
-    expect(b.depthMm).toBe(200);
-    expect(b.effectiveDepthMm).toBe(156); // 200 - 30 cover - 8 stirrup - 6 half bar
-    expect(b.sizedBy).toEqual({ width: 'wall thickness', depth: 'span / 20 (IS 456 Cl. 23.2.1)' });
+describe('designFirstRingBeam: hand derivation, 4.0 m clear span, 230 wall, 0.6 m raised wall, M25 / Fe500', () => {
+  const d = designFirstRingBeam({ maxClearSpanM: 4, wallThicknessMm: 230, raisedWallHeightM: 0.6, fckMpa: 25, fyMpa: 500 });
+  // wall load = 19 × 0.23 × 0.6 = 2.622 kN/m.  D = ceil25(4000/20 + 30 + 8 + 6 = 244) = 250, d = 250 - 44 = 206.
+  // self = 25 × 0.23 × 0.25 = 1.4375.  wu = 1.5 (1.4375 + 2.622) = 6.0893.  Leff = 4 + 0.206 = 4.206.  Mu = 6.0893 × 4.206² / 8 = 13.46 kNm.
+  // Mu,lim = 0.133 × 25 × 230 × 206² / 1e6 = 32.45 kNm.  Vu = 6.0893 × 4 / 2 = 12.18 kN.
+  it('width = wall thickness; depth from span / 20 (250 mm), effective depth 206 mm', () => {
+    expect(d.widthMm).toBe(230);
+    expect(d.depthMm).toBe(250);
+    expect(d.effectiveDepthMm).toBe(206);
+    expect(d.sizedBy).toEqual({ width: 'wall thickness', depth: 'IS 456 (span / 20 and flexure)' });
   });
-  it('minimum tension steel Ast,min = 0.85 b d / fy = 0.85 × 230 × 156 / 500 = 61 mm² (Cl. 26.5.1.1): 2 bars of 12 mm bottom, 2 top', () => {
-    expect(b.astMinMm2).toBe(61);
-    expect(b.bottomBars).toEqual({ n: 2, diaMm: 12 });
-    expect(b.topBars).toEqual({ n: 2, diaMm: 12 });
+  it('loads: wall 2.622, self 1.4375, factored 6.089 kN/m', () => {
+    expect(d.wallLoadKnM).toBeCloseTo(2.622, 3);
+    expect(d.selfWeightKnM).toBeCloseTo(1.4375, 4);
+    expect(d.factoredLoadKnM).toBeCloseTo(6.0893, 3);
   });
-  it('stirrups 8 mm at the least of 0.75 d = 117, 300 and the Cl. 26.5.1.6 spacing 475, down to 25 mm: 100 mm', () => {
-    expect(b.stirrup).toEqual({ diaMm: 8, spacingMm: 100 });
+  it('Mu 13.46 kNm, Mu,lim 32.45 kNm, Vu 12.18 kN', () => {
+    expect(d.muKnM).toBeCloseTo(13.46, 1);
+    expect(d.muLimKnM).toBeCloseTo(32.45, 1);
+    expect(d.vuKn).toBeCloseTo(12.18, 1);
   });
-  it('a short span still gets at least 150 mm depth (practice minimum)', () => {
-    expect(designFirstRingBeam({ maxClearSpanM: 1, wallThicknessMm: 230, fyMpa: 500 }).depthMm).toBe(150);
+  it('Ast: calc 161 mm² (Annex G-1.1), minimum 0.85 × 230 × 206 / 500 = 80.6 mm²; 2 - 12 mm = 226 mm² provided, 2 - 10 mm top', () => {
+    expect(d.astRequiredMm2).toBeGreaterThan(155);
+    expect(d.astRequiredMm2).toBeLessThan(168);
+    expect(d.astMinMm2).toBe(81);
+    expect(d.bottomBars).toEqual({ n: 2, diaMm: 12 });
+    expect(d.astProvidedMm2).toBe(226);
+    expect(d.topBars).toEqual({ n: 2, diaMm: 10 });
   });
-  it('a longer span gives a deeper beam: 5 m -> d = 250, D = ceil25(294) = 300', () => {
-    expect(designFirstRingBeam({ maxClearSpanM: 5, wallThicknessMm: 230, fyMpa: 500 }).depthMm).toBe(300);
+  it('shear: tau_v = 12180 / (230 × 206) = 0.257 MPa < tau_c (about 0.47): minimum stirrups, 8 mm @ 0.75 d = 154 -> 150 mm', () => {
+    expect(d.tauVMpa).toBeCloseTo(0.257, 2);
+    expect(d.tauVMpa).toBeLessThan(d.tauCMpa);
+    expect(d.stirrup).toEqual({ diaMm: 8, spacingMm: 150 });
   });
-  it('an entered size is used as given and its steel follows: 450 × 450 -> d = 406, Ast,min = 311 mm² -> 3 bars of 12 mm', () => {
-    const u = designFirstRingBeam({ maxClearSpanM: 3, wallThicknessMm: 230, fyMpa: 500, userWidthMm: 450, userDepthMm: 450 });
-    expect([u.widthMm, u.depthMm, u.effectiveDepthMm, u.astMinMm2, u.bottomBars.n]).toEqual([450, 450, 406, 311, 3]);
-    expect(u.sizedBy).toEqual({ width: 'user', depth: 'user' });
-  });
-  it('is a nominal design and says so', () => {
-    expect(b.notes.join(' ')).toContain('NOT checked for loads');
+  it('flexure, shear and span / depth checks are done and passed (4000 / 206 = 19.4 <= 20); the checks list never claims more than that', () => {
+    expect(d.checks.map(c => c.ok)).toEqual([true, true, true]);
+    expect(d.checks.length).toBe(3);
+    expect(d.notes.join(' ')).toContain('Not checked: cracking, bearing on the pedestal');
   });
 });
 
-describe('plinthMasonryQuantities', () => {
-  const beam = designFirstRingBeam({ maxClearSpanM: 3, wallThicknessMm: 230, fyMpa: 500 }); // 230 × 200, 2-12 + 2-12, 8 mm @ 100
-  const levels = plinthMasonryLevels({ plinthHeightM: 0.45, wallBottomY: -1.2, firstBeamDepthM: 0.2, plinthBeamDepthM: 0.3048 });
-  const q = plinthMasonryQuantities({ runLengthsM: [3, 3], wallThicknessM: 0.23, levels, beam });
-  it('wall volumes = run length × thickness × height', () => {
-    // foundation wall: -1.2 up to -0.65 = 0.55 m; raised wall 0.1452 m
-    expect(q.runLengthM).toBe(6);
-    expect(q.foundWallM3).toBeCloseTo(6 * 0.23 * 0.55, 6);
-    expect(q.raisedWallM3).toBeCloseTo(6 * 0.23 * 0.1452, 6);
+describe('designFirstRingBeam: heavier cases', () => {
+  it('a high / heavy wall on a long span makes the depth grow beyond span / 20 until Mu <= Mu,lim (7 m, 2 m wall -> 450 mm, hand derivation)', () => {
+    // D = 400 gives Mu 112.0 > Mu,lim 96.9 kNm; 425 gives 114.2 > 111.0; 450 gives 116.5 <= 126.1.
+    const d = designFirstRingBeam({ maxClearSpanM: 7, wallThicknessMm: 230, raisedWallHeightM: 2, fckMpa: 25, fyMpa: 500 });
+    expect(d.depthMm).toBe(450);
+    expect(d.muKnM).toBeLessThanOrEqual(d.muLimKnM);
+    expect(d.muKnM).toBeCloseTo(116.5, 0);
   });
-  it('beam concrete = run length × width × depth = 6 × 0.23 × 0.2', () => {
-    expect(q.beamConcreteM3).toBeCloseTo(0.276, 6);
+  it('more wall on the beam -> more moment and more steel', () => {
+    const lo = designFirstRingBeam({ maxClearSpanM: 5, wallThicknessMm: 230, raisedWallHeightM: 0.2, fckMpa: 25, fyMpa: 500 });
+    const hi = designFirstRingBeam({ maxClearSpanM: 5, wallThicknessMm: 230, raisedWallHeightM: 1.5, fckMpa: 25, fyMpa: 500 });
+    expect(hi.muKnM).toBeGreaterThan(lo.muKnM);
+    expect(hi.astProvidedMm2).toBeGreaterThanOrEqual(lo.astProvidedMm2);
   });
-  it('bars: 4 bars of 12 mm × 6 m × 1.10 lap × (144 / 162 kg/m) = 23.47 kg', () => {
-    expect(q.beamBarsKg).toBeCloseTo(4 * 6 * 1.1 * (144 / 162), 4);
+  it('a size entered by the user is used as given and checked: 230 × 150 over 6 m fails span / depth and flexure, and says so', () => {
+    const d = designFirstRingBeam({ maxClearSpanM: 6, wallThicknessMm: 230, raisedWallHeightM: 1, fckMpa: 25, fyMpa: 500, userWidthMm: 230, userDepthMm: 150 });
+    expect(d.depthMm).toBe(150);
+    expect(d.sizedBy).toEqual({ width: 'user', depth: 'user' });
+    expect(d.checks.some(c => !c.ok)).toBe(true);
+    expect(d.notes.join(' ')).toContain('CHECK FAILED');
   });
-  it('stirrups: 31 per 3 m run at 100 mm = 62; cut length 2 × (170 + 140) + 160 = 780 mm; 62 × 0.78 × (64 / 162) = 19.10 kg', () => {
-    expect(q.stirrupCount).toBe(62);
-    expect(q.beamStirrupsKg).toBeCloseTo(62 * 0.78 * (64 / 162), 4);
+  it('a user width wider than the wall is used as the beam width', () => {
+    const d = designFirstRingBeam({ maxClearSpanM: 4, wallThicknessMm: 230, raisedWallHeightM: 0.3, fckMpa: 25, fyMpa: 500, userWidthMm: 300 });
+    expect(d.widthMm).toBe(300);
+    expect(d.sizedBy.width).toBe('user');
+  });
+  it('unit weights are the rounded IS 875 Part 1 values', () => {
+    expect(UNIT_WEIGHT_CONCRETE).toBe(25);
+    expect(UNIT_WEIGHT_BRICK_MASONRY).toBe(19);
+  });
+});
+
+describe('plinthMasonryQuantities: two 5 m runs, 230 wall, raised wall 0.6 m, 1st beam 230 × 250 (3-12 bottom, 2-10 top, 8 mm @ 150)', () => {
+  const beam = designFirstRingBeam({ maxClearSpanM: 5, wallThicknessMm: 230, raisedWallHeightM: 0.6, fckMpa: 25, fyMpa: 500, userWidthMm: 230, userDepthMm: 250 });
+  const levels = plinthMasonryLevels({ plinthHeightM: 0.9, firstBeamDepthM: 0.25, plinthBeamDepthM: 0.3 });
+  const q = plinthMasonryQuantities({ runLengthsM: [5, 5], wallThicknessM: 0.23, levels, beam });
+  it('raised wall = 10 × 0.23 × 0.6 = 1.38 m³; no foundation wall volume exists', () => {
+    expect(q.raisedWallM3).toBeCloseTo(1.38, 4);
+    expect(q).not.toHaveProperty('foundWallM3');
+  });
+  it('1st beam concrete = 10 × 0.23 × 0.25 = 0.575 m³', () => {
+    expect(q.beamConcreteM3).toBeCloseTo(0.575, 4);
+  });
+  it('bars: Mu = 20.6 kNm over 5 m needs Ast 258 mm² > 226 (2-12), so 3-12; 10 × 1.10 × (3 × 0.8889 + 2 × 0.6173) = 42.91 kg (d² / 162 kg/m)', () => {
+    expect(beam.astRequiredMm2).toBeGreaterThan(250);
+    expect(beam.bottomBars).toEqual({ n: 3, diaMm: 12 });
+    expect(q.beamBarsKg).toBeCloseTo(10 * FIRST_BEAM_LAP_FACTOR * (3 * 144 / 162 + 2 * 100 / 162), 3);
+    expect(q.beamBarsKg).toBeCloseTo(42.91, 1);
+  });
+  it('stirrups: (floor(5000 / 150) + 1) = 34 per run, 68 in all, cut length 2 (170 + 190) + 160 = 880 mm -> 68 × 0.88 × 0.395 = 23.6 kg', () => {
+    expect(q.stirrupCount).toBe(68);
+    expect(q.beamStirrupsKg).toBeCloseTo(68 * 0.88 * (64 / 162), 2);
+    expect(q.beamStirrupsKg).toBeCloseTo(23.64, 1);
     expect(q.beamSteelKg).toBeCloseTo(q.beamBarsKg + q.beamStirrupsKg, 6);
   });
-  it('no beam and no walls give zero; tiny runs are ignored', () => {
-    const z = plinthMasonryQuantities({ runLengthsM: [0.005], wallThicknessM: 0.23, levels: {} });
-    expect([z.runLengthM, z.foundWallM3, z.beamConcreteM3, z.beamSteelKg]).toEqual([0, 0, 0, 0]);
+  it('without the beam: only the raised wall; without a raised wall (low plinth): only the beam', () => {
+    const noBeam = plinthMasonryQuantities({ runLengthsM: [5, 5], wallThicknessM: 0.23, levels: plinthMasonryLevels({ plinthHeightM: 0.9, plinthBeamDepthM: 0.3 }) });
+    expect(noBeam.beamConcreteM3).toBe(0);
+    expect(noBeam.beamSteelKg).toBe(0);
+    expect(noBeam.raisedWallM3).toBeCloseTo(1.38, 4);
+    const lowL = plinthMasonryLevels({ plinthHeightM: 0.33, firstBeamDepthM: 0.25, plinthBeamDepthM: 0.3 });
+    const onlyBeam = plinthMasonryQuantities({ runLengthsM: [5, 5], wallThicknessM: 0.23, levels: lowL, beam });
+    expect(onlyBeam.raisedWallM3).toBe(0);
+    expect(onlyBeam.beamConcreteM3).toBeCloseTo(0.575, 4);
   });
-});
-
-describe('foundationWallBottomY', () => {
-  const base = { foundationDepthM: 1.5, plinthHeightM: 0.45, pccM: 0.15 };
-  it('is the top of the highest footing: -(1.5 + 0.45) + 0.15 + 0.5 = -1.30 m', () => {
-    expect(foundationWallBottomY({ ...base, elements: [{ depthMm: 400, system: 'isolated' }, { depthMm: 500, system: 'isolated' }] })).toBeCloseTo(-1.3, 6);
-  });
-  it('ignores piles and elements without a depth; undefined when there is no footing', () => {
-    expect(foundationWallBottomY({ ...base, elements: [{ depthMm: 600, system: 'pile' }, { system: 'isolated' }] })).toBeUndefined();
+  it('runs shorter than 10 mm are ignored', () => {
+    const x = plinthMasonryQuantities({ runLengthsM: [5, 0.005], wallThicknessM: 0.23, levels, beam });
+    expect(x.runCount).toBe(1);
+    expect(x.runLengthM).toBe(5);
   });
 });

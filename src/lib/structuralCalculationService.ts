@@ -14,7 +14,7 @@
  */
 
 import type { FoundationDetailsConfig, BasementConfig } from './foundation/types';
-import type { FoundationWallConfig } from './foundation/plinthMasonry';
+import type { PlinthMasonryConfig } from './foundation/plinthMasonry';
 import { columnSectionAreaM2, columnSectionPolygon, columnVolumeM3, columnAxisLengthM, columnTaperRatio } from './columnGeometry';
 import { polygonPerimeter, polygonBounds } from './foundation/polygon';
 import { isSegmented, segmentHeightM } from './columnSegments';
@@ -213,10 +213,10 @@ export interface BuildingConfig {
   /** Brickwork mortar, cement:sand by volume (default 1:5) */
   masonryMortarRatio?: string;
   /**
-   * Brick foundation wall between the pedestals, the 1st RCC ring beam at ground level and the raised brick wall up to the plinth beam.
-   * All optional: on by default, wall 230 mm, beam size automatic (IS 456). See foundation/plinthMasonry.ts.
+   * The 1st RCC ring beam at ground level (between the pedestals) and the raised brick wall on it up to the plinth beam.
+   * All optional: on by default, wall 230 mm, beam size automatic (IS 456 design). See foundation/plinthMasonry.ts.
    */
-  foundationWall?: FoundationWallConfig;
+  plinthMasonry?: PlinthMasonryConfig;
   /** Cement mortar finish of the ground floor (25 mm over 75 mm of P.C.C.-mix concrete), cement:sand by volume (default 1:4) */
   groundFloorFinishRatio?: string;
   /**

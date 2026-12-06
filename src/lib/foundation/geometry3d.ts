@@ -24,10 +24,10 @@ import type { BasementElementResult } from './basementDesignService';
 
 import type { PlinthMasonryLevels } from './plinthMasonry';
 
-export type BoxKind = 'pcc' | 'footing' | 'raft' | 'pedestal' | 'pile_cap' | 'pile' | 'wall' | 'base_slab' | 'fill' | 'dpc' | 'floor' | 'floor_finish' | 'found_wall' | 'found_beam' | 'raised_wall';
+export type BoxKind = 'pcc' | 'footing' | 'raft' | 'pedestal' | 'pile_cap' | 'pile' | 'wall' | 'base_slab' | 'fill' | 'dpc' | 'floor' | 'floor_finish' | 'first_beam' | 'raised_wall';
 
 /** Kinds that are layers around the structure (sand filling, damp-proof course): they surround or touch the concrete, so they are left out of the no-overlap rule */
-export const LAYER_KINDS: BoxKind[] = ['fill', 'dpc', 'floor', 'floor_finish', 'found_wall', 'found_beam', 'raised_wall'];
+export const LAYER_KINDS: BoxKind[] = ['fill', 'dpc', 'floor', 'floor_finish', 'first_beam', 'raised_wall'];
 
 /**
  * Ground floor on the plinth filling (not drawn / counted with a basement, whose base slab is the floor): plain concrete (the P.C.C. mix, no steel)
@@ -91,7 +91,7 @@ export interface Geometry3DArgs {
   /** DPC thickness, m (default 0.04) */
   dpcThicknessM?: number;
   /**
-   * Brick foundation wall, 1st RCC ring beam and raised brick wall under the ground floor walls (see plinthMasonry.ts): the runs between the pillar
+   * 1st RCC ring beam (at ground level, between the pedestals) and the raised brick wall on it under the ground floor walls (see plinthMasonry.ts): the runs between the pillar
    * faces in the scene frame (z = -plan y), the levels and the widths. Axis-aligned runs are drawn.
    */
   plinthMasonry?: { runs: Array<{ x0: number; z0: number; x1: number; z1: number }>; wallThicknessM: number; beamWidthM?: number; levels: PlinthMasonryLevels };
@@ -364,7 +364,7 @@ export function buildFoundation3DModel(args: Geometry3DArgs): Foundation3DModel 
     }
   }
 
-  // brick foundation wall, 1st ring beam (ground level) and raised wall: layers between the pedestals, under the plinth beam
+  // 1st ring beam (ground level, between the pedestals) and the raised wall on it, up to the plinth beam; below the beam there is earth / sand
   const pm = args.plinthMasonry;
   if (pm && !basementOn) {
     let k = 0;
@@ -378,12 +378,10 @@ export function buildFoundation3DModel(args: Geometry3DArgs): Foundation3DModel 
       const wr = rect(pm.wallThicknessM / 2);
       const n = k++;
       const lv = pm.levels;
-      if (lv.foundWall) boxes.push(box(`found-wall-${n}`, 'plinth-masonry', 'found_wall', 'foundation', wr.x0, wr.x1, lv.foundWall.bottomY, lv.foundWall.topY, wr.z0, wr.z1, 'NOT_VERIFIED',
-        { label: `Brick foundation wall ${Math.round(pm.wallThicknessM * 1000)} mm`, note: 'Brick masonry from the footing top up to the 1st ring beam, between the pedestals; the earth / sand filling lies inside. Not a designed element.' }));
       if (lv.firstBeam) {
         const br = rect((pm.beamWidthM ?? pm.wallThicknessM) / 2);
-        boxes.push(box(`found-beam-${n}`, 'plinth-masonry', 'found_beam', 'foundation', br.x0, br.x1, lv.firstBeam.bottomY, lv.firstBeam.topY, br.z0, br.z1, 'NOT_VERIFIED',
-          { label: `1st RCC ring beam ${Math.round((pm.beamWidthM ?? pm.wallThicknessM) * 1000)} × ${Math.round(lv.firstBeam.depthM * 1000)} mm at ground level`, note: 'Nominal tie beam sized by the IS 456 span / depth ratio and minimum steel; not checked for loads.' }));
+        boxes.push(box(`first-beam-${n}`, 'plinth-masonry', 'first_beam', 'foundation', br.x0, br.x1, lv.firstBeam.bottomY, lv.firstBeam.topY, br.z0, br.z1, 'NOT_VERIFIED',
+          { label: `1st RCC ring beam ${Math.round((pm.beamWidthM ?? pm.wallThicknessM) * 1000)} × ${Math.round(lv.firstBeam.depthM * 1000)} mm at ground level`, note: 'Spans between the pedestals; designed for its own weight and the raised wall on it (IS 456 flexure, shear, span / depth). Cracking, bearing and development length are not checked.' }));
       }
       if (lv.raisedWall) boxes.push(box(`raised-wall-${n}`, 'plinth-masonry', 'raised_wall', 'foundation', wr.x0, wr.x1, lv.raisedWall.bottomY, lv.raisedWall.topY, wr.z0, wr.z1, 'NOT_VERIFIED',
         { label: `Raised brick wall ${Math.round(lv.raisedWall.heightM * 1000)} mm (G.L. to the plinth beam)`, note: 'Brick masonry between the 1st ring beam and the plinth beam. Not a designed element.' }));

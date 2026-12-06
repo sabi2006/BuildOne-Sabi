@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "src/components/3d/VisualEstimator3D.tsx": {
-    "mtime": 1796445645.1427646,
-    "seen": 1796448715.7516673,
-    "ast_hash": "188e98fdf50d9f66957fa5203bfee069",
+    "mtime": 1796541833.8279603,
+    "seen": 1796541898.4391315,
+    "ast_hash": "33265aaef4b8ecbb118c0bf7ef131423",
     "semantic_hash": ""
   },
   "src/components/calculator/AIAnalysisResults.tsx": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "src/lib/brickCalculator.ts": {
-    "mtime": 1796448584.735987,
-    "seen": 1796448715.7517128,
-    "ast_hash": "247eb66e90e7334928ecd45ab876945a",
+    "mtime": 1796541826.768741,
+    "seen": 1796541898.4392095,
+    "ast_hash": "4da928e5d463cfbcea76050da2214acd",
     "semantic_hash": ""
   },
   "src/lib/prisma.ts": {
@@ -258,9 +258,9 @@
     "semantic_hash": "4cd33526cd836f2f5018803ebf1bbd11"
   },
   "src/lib/structuralCalculationService.ts": {
-    "mtime": 1796445645.151745,
-    "seen": 1796448715.7517993,
-    "ast_hash": "16a36adaef1cdf0bb1990c89439a4aa4",
+    "mtime": 1796541826.774755,
+    "seen": 1796541898.4393613,
+    "ast_hash": "937e69b700791161906ce515ef77daf7",
     "semantic_hash": ""
   },
   "src/lib/utils.ts": {
@@ -552,15 +552,15 @@
     "semantic_hash": ""
   },
   "src/components/3d/FoundationBasement3D.tsx": {
-    "mtime": 1796446427.9102833,
-    "seen": 1796448715.751662,
-    "ast_hash": "79656df261376d9a9d75f2b8d8aa36c9",
+    "mtime": 1796541826.759115,
+    "seen": 1796541898.439122,
+    "ast_hash": "78a04e2f592b95d34fdbcd231426c1e7",
     "semantic_hash": ""
   },
   "src/components/calculator/FoundationBasementPanel.tsx": {
-    "mtime": 1795841783.6235602,
-    "seen": 1795842007.9583182,
-    "ast_hash": "c4ee9d5a7d55476d7c5a79418eb60430",
+    "mtime": 1796541826.7631152,
+    "seen": 1796541898.4391477,
+    "ast_hash": "70e54b645fc80549ad0e737379cf1aa6",
     "semantic_hash": ""
   },
   "src/lib/foundation/basementDesignService.test.ts": {
@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "src/lib/foundation/geometry3d.ts": {
-    "mtime": 1796445645.1487477,
-    "seen": 1796448715.7517626,
-    "ast_hash": "61adc80c4b2d409842d1e9ead9c642f5",
+    "mtime": 1796541826.769775,
+    "seen": 1796541898.4392939,
+    "ast_hash": "277b938d97650426a8ff117fbb511cfe",
     "semantic_hash": ""
   },
   "src/lib/foundation/integration.test.ts": {
@@ -1008,9 +1008,9 @@
     "semantic_hash": ""
   },
   "src/lib/foundation/section.ts": {
-    "mtime": 1796445645.1497483,
-    "seen": 1796448715.7517776,
-    "ast_hash": "c9a9b50668821e7119f02cd6e57883a7",
+    "mtime": 1796541826.7717564,
+    "seen": 1796541898.439325,
+    "ast_hash": "77243faad79075b0a765a3f8a4ee0a22",
     "semantic_hash": ""
   },
   "src/components/calculator/ProductsBudget.tsx": {
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "docs/TECHNICAL_DOCUMENTATION.md": {
-    "mtime": 1796446090.3720233,
-    "seen": 1796448715.7518513,
-    "ast_hash": "d21c297ea30cf19d5b119b72b3ba3070",
+    "mtime": 1796541826.7568965,
+    "seen": 1796541898.4394464,
+    "ast_hash": "9d199dc051098d6d772e8df41fe9d97f",
     "semantic_hash": ""
   },
   "docs/sample-saved-project.json": {
@@ -1089,6 +1089,24 @@
     "mtime": 1796447556.3131907,
     "seen": 1796448715.75185,
     "ast_hash": "fe1ee3ef9da7af36de99e6c32fee5c78",
+    "semantic_hash": ""
+  },
+  "src/lib/foundation/plinthMasonry.test.ts": {
+    "mtime": 1796541628.8400705,
+    "seen": 1796541898.439311,
+    "ast_hash": "8bd171c452d3fea0d40317702617626e",
+    "semantic_hash": ""
+  },
+  "src/lib/foundation/plinthMasonry.ts": {
+    "mtime": 1796541305.2463126,
+    "seen": 1796541898.4393132,
+    "ast_hash": "efc7252334fb6edb5d9ec1c5d74a870f",
+    "semantic_hash": ""
+  },
+  "src/lib/foundation/plinthMasonryIntegration.test.ts": {
+    "mtime": 1796541695.5747373,
+    "seen": 1796541898.4393148,
+    "ast_hash": "a58c94f9d540f2f75d29eb300ee0f184",
     "semantic_hash": ""
   },
   "package-lock.json": {
