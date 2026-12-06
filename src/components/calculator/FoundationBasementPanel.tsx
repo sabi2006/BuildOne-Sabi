@@ -515,7 +515,7 @@ export function FoundationBasementPanel({ config, onChange, design }: Props) {
         <div className="text-[11px] text-slate-600">
           From the footing up: pedestals with earth / sand between them, the <b>1st RCC ring beam</b> at ground level (G.L.) spanning pedestal to pedestal, the <b>raised brick wall</b> on it
           up to the plinth beam, and the plinth beam (2nd ring beam, at the plinth level). Below the 1st beam there is earth / sand, no brickwork. Counted in the bricks, mortar, cement,
-          sand, concrete and steel. The raised wall height = Plinth Height (above) minus the plinth beam depth. Not used with a basement.
+          sand, concrete and steel. Set the wall thickness and height below; the height blank = Plinth Height (above) minus the plinth beam depth. Not used with a basement.
         </div>
         <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
           <input type="checkbox" data-testid="foundation-wall-enabled" className="h-4 w-4" checked={fw.enabled}
@@ -531,7 +531,10 @@ export function FoundationBasementPanel({ config, onChange, design }: Props) {
               options={[{ id: '115', label: '115 mm (4.5 in)' }, { id: '230', label: '230 mm (9 in)' }, { id: '345', label: '345 mm (13.5 in)' }]}
               hint="Brick wall on the 1st ring beam, under every ground floor wall"
             />
-            <label className="flex items-start gap-2 text-xs font-semibold text-slate-700 cursor-pointer sm:col-span-2">
+            <NumField label="Raised Wall Height" unit="mm" step={25} min={50} value={fw.userHeightM ? Math.round(fw.userHeightM * 1000) : undefined}
+              hint="Brick height between the 1st beam (G.L.) and the plinth beam. Blank = automatic (plinth height minus the plinth beam depth). When entered, it sets the plinth height = this + the plinth beam depth."
+              onChange={(v) => setFw({ heightMm: v })} />
+            <label className="flex items-start gap-2 text-xs font-semibold text-slate-700 cursor-pointer sm:col-span-3">
               <input type="checkbox" data-testid="first-ring-beam-enabled" className="mt-0.5" checked={fw.firstBeamEnabled}
                 onChange={(e) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, enabled: e.target.checked } })} />
               <span>1st RCC ring beam at ground level

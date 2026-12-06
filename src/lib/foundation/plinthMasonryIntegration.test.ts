@@ -87,6 +87,28 @@ describe('computePlinthMasonry', () => {
   });
 });
 
+describe('raised wall height from the Structural Config', () => {
+  const FT2 = 0.3048;
+  const h = proj({ plinthMasonry: { heightMm: 600 } });
+  const pm = computePlinthMasonry(h.buildingModel as any, h.foundationBasementDesign)!;
+  it('the wall is 600 mm high and the plinth height becomes 0.60 + 0.3048 = 0.9048 m (G.L. moves down, one value for the whole foundation)', () => {
+    expect(pm.levels.raisedWall!.heightM).toBeCloseTo(0.6, 3);
+    expect(h.foundationBasementDesign!.summary.plinthHeightM).toBeCloseTo(0.6 + FT2, 3);
+    expect(pm.levels.firstBeam!.topY).toBeCloseTo(-(0.6 + FT2), 3);
+  });
+  it('the beam carries the wall of that height: 19 × 0.23 × 0.6 = 2.62 kN/m, and the bricks follow the volume', () => {
+    expect(pm.beam!.wallLoadKnM).toBeCloseTo(2.622, 2);
+    const auto = proj();
+    const a = computePlinthMasonry(auto.buildingModel as any, auto.foundationBasementDesign)!;
+    expect(pm.quantities.raisedWallM3 / a.quantities.raisedWallM3).toBeCloseTo(0.6 / a.levels.raisedWall!.heightM, 3);
+    expect(bricks(h)).toBeGreaterThan(bricks(auto));
+  });
+  it('a basement ignores it (the plinth height is not applied there)', () => {
+    const b = proj({ plinthMasonry: { heightMm: 600 }, basement: { enabled: true } as any });
+    expect(computePlinthMasonry(b.buildingModel as any, b.foundationBasementDesign)).toBeUndefined();
+  });
+});
+
 describe('3D boxes', () => {
   const r = proj();
   const pm = computePlinthMasonry(r.buildingModel as any, r.foundationBasementDesign)!;

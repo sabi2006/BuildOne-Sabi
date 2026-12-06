@@ -18,6 +18,11 @@ export interface PlinthMasonryConfig {
   enabled?: boolean;
   /** Raised wall thickness, mm (default 230 = 9 in) */
   thicknessMm?: number;
+  /**
+   * Raised wall height, mm: the gap between the top of the 1st ring beam (G.L.) and the underside of the plinth beam (2nd ring beam).
+   * Blank = automatic: plinth height minus the plinth beam depth. When entered it sets the plinth height (G.L. to plinth level) = this + the plinth beam depth.
+   */
+  heightMm?: number;
   /** 1st RCC ring beam at ground level. Size blank = automatic (IS 456 design). */
   firstBeam?: { enabled?: boolean; widthMm?: number; depthMm?: number };
 }
@@ -27,6 +32,8 @@ export const RAISED_WALL_DEFAULT_MM = 230;
 export interface PlinthMasonrySpec {
   enabled: boolean;
   thicknessM: number;
+  /** Entered raised wall height, m (undefined = automatic from the plinth height) */
+  userHeightM?: number;
   firstBeamEnabled: boolean;
   userBeamWidthMm?: number;
   userBeamDepthMm?: number;
@@ -38,6 +45,7 @@ export function resolvePlinthMasonry(c?: PlinthMasonryConfig): PlinthMasonrySpec
   return {
     enabled: c?.enabled !== false,
     thicknessM: t / 1000,
+    userHeightM: c?.heightMm && c.heightMm >= 50 ? c.heightMm / 1000 : undefined,
     firstBeamEnabled: c?.firstBeam?.enabled !== false,
     userBeamWidthMm: w && w > 0 ? w : undefined,
     userBeamDepthMm: d && d > 0 ? d : undefined,
@@ -52,6 +60,11 @@ export interface PlinthMasonryLevels {
 }
 
 const MIN_WALL_HEIGHT_M = 0.05;
+
+/** Plinth height (G.L. to plinth level) that gives an entered raised wall height: wall + the plinth beam depth (the 2nd ring beam sits on the wall) */
+export function plinthHeightForRaisedWall(raisedWallHeightM: number, plinthBeamDepthM: number): number {
+  return Math.round((raisedWallHeightM + Math.max(0, plinthBeamDepthM)) * 1e4) / 1e4;
+}
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 
 /**

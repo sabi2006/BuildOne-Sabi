@@ -1,5 +1,5 @@
 import {
-  resolvePlinthMasonry, plinthMasonryLevels, designFirstRingBeam, plinthMasonryQuantities,
+  resolvePlinthMasonry, plinthHeightForRaisedWall, plinthMasonryLevels, designFirstRingBeam, plinthMasonryQuantities,
   UNIT_WEIGHT_CONCRETE, UNIT_WEIGHT_BRICK_MASONRY, FIRST_BEAM_LAP_FACTOR,
 } from './plinthMasonry';
 
@@ -19,6 +19,25 @@ describe('resolvePlinthMasonry', () => {
     expect(bad.thicknessM).toBe(0.23);
     expect(bad.userBeamWidthMm).toBeUndefined();
     expect(bad.userBeamDepthMm).toBeUndefined();
+  });
+});
+
+describe('raised wall height input', () => {
+  it('an entered height is kept (mm -> m); blank, zero or below 50 mm means automatic', () => {
+    expect(resolvePlinthMasonry({ heightMm: 600 }).userHeightM).toBe(0.6);
+    expect(resolvePlinthMasonry().userHeightM).toBeUndefined();
+    expect(resolvePlinthMasonry({ heightMm: 0 }).userHeightM).toBeUndefined();
+    expect(resolvePlinthMasonry({ heightMm: 30 }).userHeightM).toBeUndefined();
+  });
+  it('the plinth height for an entered wall is wall + plinth beam depth: 0.60 + 0.3048 = 0.9048 m', () => {
+    expect(plinthHeightForRaisedWall(0.6, 0.3048)).toBeCloseTo(0.9048, 4);
+  });
+  it('and the levels then give back exactly that wall height (G.L. -0.9048, wall top -0.3048)', () => {
+    const ph = plinthHeightForRaisedWall(0.6, 0.3048);
+    const l = plinthMasonryLevels({ plinthHeightM: ph, plinthBeamDepthM: 0.3048 });
+    expect(l.raisedWall!.heightM).toBeCloseTo(0.6, 3);
+    expect(l.raisedWall!.bottomY).toBeCloseTo(-0.9048, 3);
+    expect(l.raisedWall!.topY).toBeCloseTo(-0.3048, 3);
   });
 });
 
