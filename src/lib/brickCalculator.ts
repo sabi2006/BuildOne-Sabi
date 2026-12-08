@@ -4792,14 +4792,35 @@ export function computePlinthMasonry(model: BuildingModel, design?: FoundationBa
   const steel = model.buildingConfig?.steelGrade || 'Fe500';
   const fy = steel === 'Fe415' ? 415 : steel === 'Fe550' ? 550 : 500;
   const fck = Number((model.buildingConfig?.concreteGrade || 'M20').replace('M', '')) || 20;
-  const beam = spec.firstBeamEnabled
-    ? designFirstRingBeam({
-      maxClearSpanM: Math.max(...runs.map(r => r.lengthM)), wallThicknessMm: spec.thicknessM * 1000, raisedWallHeightM, fckMpa: fck, fyMpa: fy,
-      userWidthMm: spec.userBeamWidthMm, userDepthMm: spec.userBeamDepthMm,
-      maxColumnFactoredKn: Math.max(0, ...design.loadPath.columns.map(c => c.factoredKn)), tieForcePct: spec.userTieForcePct,
-      totalColumnFactoredKn: design.loadPath.columns.reduce((t, c) => t + c.factoredKn, 0), totalRunLengthM: runs.reduce((t, r) => t + r.lengthM, 0), loadSharePct: spec.userLoadSharePct,
-    })
-    : undefined;
+  // Each run is designed for its own span and load; the beam is one section for the whole frame, so the governing run (deepest, then most steel) sets it.
+  // Load from above on a run: share x (factored load of each end column, split over the beams that meet at that column) / the run's clear span, so a
+  // heavily loaded interior column (more floors, bigger plan) gives its beams more load than a light corner column.
+  const cols = design.loadPath.columns;
+  const colAt = (x: number, y: number) => {
+    let best = -1, bd = 0.8; // run ends lie at the pillar face: within 0.8 m of the pillar centre
+    cols.forEach((c, i) => { const dd = Math.hypot(c.xM - x, c.yM - y); if (dd < bd) { bd = dd; best = i; } });
+    return best;
+  };
+  const ends = runs.map(r => [colAt(r.x0, r.y0), colAt(r.x1, r.y1)] as const);
+  const degree = new Map<number, number>();
+  ends.flat().forEach(i => { if (i >= 0) degree.set(i, (degree.get(i) ?? 0) + 1); });
+  const meanCol = cols.length ? cols.reduce((t, c) => t + c.factoredKn, 0) / cols.length : 0;
+  const share = spec.userLoadSharePct ?? 2;
+  const maxCol = Math.max(0, ...cols.map(c => c.factoredKn));
+  let beam: FirstBeamDesign | undefined;
+  if (spec.firstBeamEnabled) {
+    runs.forEach((r, k) => {
+      const part = (i: number) => i >= 0 ? cols[i].factoredKn / (degree.get(i) ?? 1) : meanCol / 2;
+      const aboveLoadKnM = (share / 100) * (part(ends[k][0]) + part(ends[k][1])) / r.lengthM;
+      const dsg = designFirstRingBeam({
+        maxClearSpanM: r.lengthM, wallThicknessMm: spec.thicknessM * 1000, raisedWallHeightM, fckMpa: fck, fyMpa: fy,
+        userWidthMm: spec.userBeamWidthMm, userDepthMm: spec.userBeamDepthMm,
+        maxColumnFactoredKn: maxCol, tieForcePct: spec.userTieForcePct, loadSharePct: spec.userLoadSharePct, aboveLoadKnM,
+      });
+      const area = (d: FirstBeamDesign) => d.astProvidedMm2;
+      if (!beam || dsg.depthMm > beam.depthMm || (dsg.depthMm === beam.depthMm && area(dsg) > area(beam))) beam = dsg;
+    });
+  }
   const levels = plinthMasonryLevels({ plinthHeightM: plinthH, firstBeamDepthM: beam ? beam.depthMm / 1000 : undefined, plinthBeamDepthM });
   if (!spec.wallEnabled) delete levels.raisedWall; // wall switched off: the beam alone, no brickwork
   const quantities = plinthMasonryQuantities({ runLengthsM: runs.map(r => r.lengthM), wallThicknessM: spec.thicknessM, levels, beam });

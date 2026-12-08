@@ -136,7 +136,7 @@ export interface FirstBeamDesign {
   bottomBars: { n: number; diaMm: number };
   topBars: { n: number; diaMm: number };
   stirrup: { diaMm: number; spacingMm: number };
-  sizedBy: { width: 'user' | 'wall thickness'; depth: 'user' | 'IS 456 (span / 20 and flexure)' };
+  sizedBy: { width: 'user' | 'wall thickness' | 'IS 456 (widened for the load)'; depth: 'user' | 'IS 456 (span / 20 and flexure)' };
   /** What was checked and its result (never reported as an overall PASS: cracking, bearing on the pedestal and detailing are not checked) */
   checks: Array<{ name: string; ok: boolean; note: string }>;
   notes: string[];
@@ -161,16 +161,19 @@ export function designFirstRingBeam(a: {
   maxColumnFactoredKn?: number; tieForcePct?: number;
   /** Sum of the factored ground column loads, kN, and the total length of the beam runs, m: the building load spread along the beams (floors above included) */
   totalColumnFactoredKn?: number; totalRunLengthM?: number; loadSharePct?: number;
+  /** Factored line load from above, kN/m, already worked out for this run (end column loads split over the beams meeting at each column); replaces the building-average line load */
+  aboveLoadKnM?: number;
 }): FirstBeamDesign {
   const cover = 30, stirrupDia = 8, assumedBarDia = 12;
+  let widenedFrom: number | undefined;
   const { fckMpa: fck, fyMpa: fy } = a;
-  const b = a.userWidthMm ?? a.wallThicknessMm;
+  let b = a.userWidthMm ?? a.wallThicknessMm;
   const L = Math.max(0, a.maxClearSpanM);
   const ruMax = (fy <= 415 ? 0.138 : fy <= 500 ? 0.133 : 0.130) * fck;
   // Load from the floors above: the building load spread as a line load along all beam runs, a share of it taken by the 1st beam (conservative modelling
   // assumption: in a frame the floors above go through the columns; the share is a practice value, NOT a clause value). Already factored.
   const sharePct = a.loadSharePct ?? 2;
-  const aboveLoad = (a.totalRunLengthM ?? 0) > 0 ? (sharePct / 100) * Math.max(0, a.totalColumnFactoredKn ?? 0) / a.totalRunLengthM! : 0;
+  const aboveLoad = a.aboveLoadKnM !== undefined ? Math.max(0, a.aboveLoadKnM) : (a.totalRunLengthM ?? 0) > 0 ? (sharePct / 100) * Math.max(0, a.totalColumnFactoredKn ?? 0) / a.totalRunLengthM! : 0;
   const wallLoad = UNIT_WEIGHT_BRICK_MASONRY * (a.wallThicknessMm / 1000) * Math.max(0, a.raisedWallHeightM);
 
   const at = (D: number) => {
@@ -188,7 +191,7 @@ export function designFirstRingBeam(a: {
   const tieForce = Math.max(0, a.maxColumnFactoredKn ?? 0) * (tiePct / 100);
   const astTie = (tieForce * 1000) / (0.87 * fy);
   const fitsWidth = (n: number, dia: number) => n * dia + (n - 1) * Math.max(dia, 25) + 2 * (cover + stirrupDia) <= b;
-  const ladder: Array<[number, number]> = [[2, 12], [3, 12], [2, 16], [3, 16], [4, 16], [3, 20], [4, 20], [3, 25], [4, 25]];
+  const ladder: Array<[number, number]> = [[2, 12], [3, 12], [2, 16], [3, 16], [4, 16], [3, 20], [4, 20], [3, 25], [4, 25], [5, 25], [6, 25], [8, 25]];
   const pick = (D: number) => {
     const s = at(D), d = s.d;
     const astMin = (0.85 * b * d) / fy;
@@ -209,8 +212,17 @@ export function designFirstRingBeam(a: {
     const steelOk = !!bottom && !!top && total <= 0.04 * b * D;
     return { s, d, astMin, astCalc, astReq, bottom, top, steelOk };
   };
-  let D = a.userDepthMm ?? Math.max(150, ceilTo((L * 1000) / 20 + cover + stirrupDia + assumedBarDia / 2, 25));
-  if (a.userDepthMm === undefined) while ((at(D).mu > at(D).muLim || !pick(D).steelOk) && D < 750) D += 25;
+  const D0 = Math.max(150, ceilTo((L * 1000) / 20 + cover + stirrupDia + assumedBarDia / 2, 25));
+  let D = a.userDepthMm ?? D0;
+  const MAX_D = 750, MAX_B_AUTO = 450;
+  const bad = (x: number) => at(x).mu > at(x).muLim || !pick(x).steelOk;
+  if (a.userDepthMm === undefined) {
+    while (bad(D) && D < MAX_D) D += 25;
+    // the depth limit is reached: an automatic width (no width entered) grows in 25 mm steps, the depth is searched again
+    let widened = false;
+    while (bad(D) && a.userWidthMm === undefined && b < MAX_B_AUTO) { b += 25; widened = true; D = D0; while (bad(D) && D < MAX_D) D += 25; }
+    if (widened) widenedFrom = a.wallThicknessMm;
+  }
   const pk = pick(D);
   const s = pk.s;
   const d = s.d;
@@ -245,8 +257,11 @@ export function designFirstRingBeam(a: {
     `Designed for its own weight (${s.self.toFixed(2)} kN/m) and the raised brick wall on it (${wallLoad.toFixed(2)} kN/m): factored ${s.wu.toFixed(2)} kN/m on the effective span; moment wu L² / 8 (simply supported, the pedestal restraint is ignored). Unit weights ${UNIT_WEIGHT_CONCRETE} (concrete) and ${UNIT_WEIGHT_BRICK_MASONRY} kN/m³ (brick masonry) are IS 875 Part 1 values, rounded.`,
     'Not checked: cracking, bearing on the pedestal, torsion, the loads above the plinth beam (they go through the plinth beam to the columns) and development length at the supports. Cover 30 mm (IS 456 Table 16, moderate exposure); bars 12 / 16 mm and stirrups 8 mm are practice choices; tau_c follows the frame beam design of the app.',
   ];
-  if (aboveLoad > 0) notes.push(`Load from the floors above: ${sharePct} % x ${(a.totalColumnFactoredKn ?? 0).toFixed(0)} kN (all ground columns, factored) / ${(a.totalRunLengthM ?? 0).toFixed(1)} m of beam = ${aboveLoad.toFixed(2)} kN/m (factored) added to the beam load. A modelling assumption on the safe side (in a frame the floors above go through the columns); the ${sharePct} % ${a.loadSharePct !== undefined ? 'was entered by the user' : 'is a practice value, NOT a clause value'}.`);
+  if (aboveLoad > 0) notes.push(a.aboveLoadKnM !== undefined
+    ? `Load from the floors above: ${sharePct} % x (the factored loads of the two end columns, each split over the beams meeting at that column) / the clear span = ${aboveLoad.toFixed(2)} kN/m (factored) on the governing run, added to the beam load. A modelling assumption on the safe side (in a frame the floors above go through the columns); the ${sharePct} % ${a.loadSharePct !== undefined ? 'was entered by the user' : 'is a practice value, NOT a clause value'}.`
+    : `Load from the floors above: ${sharePct} % x ${(a.totalColumnFactoredKn ?? 0).toFixed(0)} kN (all ground columns, factored) / ${(a.totalRunLengthM ?? 0).toFixed(1)} m of beam = ${aboveLoad.toFixed(2)} kN/m (factored) added to the beam load. A modelling assumption on the safe side (in a frame the floors above go through the columns); the ${sharePct} % ${a.loadSharePct !== undefined ? 'was entered by the user' : 'is a practice value, NOT a clause value'}.`);
   if (tieForce > 0) notes.push(`Tie force T = ${tiePct} % x ${(a.maxColumnFactoredKn ?? 0).toFixed(0)} kN (larger factored column load, floors above included) = ${tieForce.toFixed(1)} kN: tie steel T / 0.87 fy = ${Math.round(astTie)} mm², half added to the bottom and half to the top steel. The ${tiePct} % ${a.tieForcePct !== undefined ? 'was entered by the user' : 'is a practice value, NOT a clause value: enter the percentage of your design criteria'}.`);
+  if (widenedFrom !== undefined) notes.push(`The depth limit of 750 mm was reached with the wall thickness (${widenedFrom} mm) as width: the automatic width was increased to ${b} mm (wider than the wall; the wall sits centred on the beam). Enter a width in the Structural Config to fix it.`);
   if (a.userWidthMm !== undefined || a.userDepthMm !== undefined) notes.push('A size entered in the Structural Config is used as given and checked; the steel is designed for it.');
   const fails = checks.filter(c => !c.ok);
   if (fails.length) notes.push(`CHECK FAILED: ${fails.map(f => f.name).join('; ')}. Increase the depth / width.`);
@@ -257,7 +272,7 @@ export function designFirstRingBeam(a: {
     tieForceKn: tieForce, tieForcePct: tiePct, tieForceFromUser: a.tieForcePct !== undefined, astTieMm2: Math.round(astTie),
     astRequiredMm2: Math.round(astReq), astMinMm2: Math.round(astMin), astProvidedMm2: Math.round(astProvided),
     bottomBars: bottom, topBars: top, stirrup: { diaMm: stirrupDia, spacingMm: sv },
-    sizedBy: { width: a.userWidthMm !== undefined ? 'user' : 'wall thickness', depth: a.userDepthMm !== undefined ? 'user' : 'IS 456 (span / 20 and flexure)' },
+    sizedBy: { width: a.userWidthMm !== undefined ? 'user' : widenedFrom !== undefined ? 'IS 456 (widened for the load)' : 'wall thickness', depth: a.userDepthMm !== undefined ? 'user' : 'IS 456 (span / 20 and flexure)' },
     checks, notes,
   };
 }

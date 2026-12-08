@@ -223,15 +223,26 @@ describe('1st ring beam follows the floors (tie force from the column loads)', (
     expect(f6.tieForceKn).toBeGreaterThan(f3.tieForceKn);
     expect(f6.astTieMm2).toBeGreaterThan(f1.astTieMm2);
   });
-  it('load from above = 2 % x total factored column load / total run length, taken from the design; the beam gets deeper with many floors', () => {
+  it('load from above on the governing run = 2 % x (end column loads, each split over the beams meeting at it) / clear span, taken from the design', () => {
     const r = proj({ floorCount: 6 }, undefined, 6);
     const pm = computePlinthMasonry(r.buildingModel, r.foundationBasementDesign)!;
-    const tot = r.foundationBasementDesign.loadPath.columns.reduce((t: number, c: any) => t + c.factoredKn, 0);
-    const len = pm.runs.reduce((t, x) => t + x.lengthM, 0);
-    expect(pm.beam!.aboveLoadKnM).toBeCloseTo(0.02 * tot / len, 6);
-    expect(beam(6).depthMm).toBeGreaterThan(beam(1).depthMm);
+    const cols = r.foundationBasementDesign.loadPath.columns;
+    // 4 equal corner columns, each on 2 beams: both end columns give Pu / 2, so w = 0.02 x Pu / L
+    const pu = cols[0].factoredKn;
+    expect(cols.every((c: any) => Math.abs(c.factoredKn - pu) < 1e-6)).toBe(true);
+    expect(pm.beam!.aboveLoadKnM).toBeCloseTo(0.02 * pu / pm.beam!.maxClearSpanM, 6);
     expect(beam(6).aboveLoadKnM).toBeGreaterThan(beam(1).aboveLoadKnM);
     expect(beam(6).factoredLoadKnM).toBeGreaterThan(beam(1).factoredLoadKnM);
+    expect(beam(6).depthMm).toBeGreaterThan(beam(1).depthMm);
+  });
+  it('a bigger plan (pillars 20 ft x 14 ft apart instead of 10 ft x 7 ft) gives a deeper beam and more moment: the span is longer', () => {
+    const small: Array<[number, number]> = [[10, 8], [20, 8], [20, 15], [10, 15]];
+    const big = FOUR; // 20 ft x 14 ft
+    const bm = (pts: Array<[number, number]>) => { const r = proj({ floorCount: 3 }, pts, 3); return computePlinthMasonry(r.buildingModel, r.foundationBasementDesign)!.beam!; };
+    const s = bm(small), b = bm(big);
+    expect(b.maxClearSpanM).toBeGreaterThan(s.maxClearSpanM);
+    expect(b.depthMm).toBeGreaterThan(s.depthMm);
+    expect(b.muKnM).toBeGreaterThan(s.muKnM);
   });
   it('the entered tie force percentage is used', () => {
     const b = beam(3, { plinthMasonry: { firstBeam: { tieForcePct: 10 } } });

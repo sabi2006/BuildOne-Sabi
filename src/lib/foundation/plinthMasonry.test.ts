@@ -278,3 +278,25 @@ describe('designFirstRingBeam: load from the floors above (size grows with the f
     }
   });
 });
+
+describe('designFirstRingBeam: automatic width grows when the 750 mm depth limit is reached', () => {
+  const heavy = { maxClearSpanM: 5, wallThicknessMm: 230, raisedWallHeightM: 0.6, fckMpa: 25, fyMpa: 500, aboveLoadKnM: 120 };
+  it('230 mm wall, 5 m, 120 kN/m from above: 230 wide fails even at 750 deep, so the width grows in 25 mm steps until every check passes', () => {
+    const narrow = designFirstRingBeam({ ...heavy, userWidthMm: 230 });
+    expect(narrow.checks.every(c => c.ok)).toBe(false);
+    const d = designFirstRingBeam(heavy);
+    expect(d.widthMm).toBeGreaterThan(230);
+    expect((d.widthMm - 230) % 25).toBe(0);
+    expect(d.checks.every(c => c.ok)).toBe(true);
+    expect(d.sizedBy.width).toBe('IS 456 (widened for the load)');
+    expect(d.notes.join(' ')).toContain('automatic width was increased');
+  });
+  it('a light load is never widened: width = wall thickness', () => {
+    const d = designFirstRingBeam({ ...heavy, aboveLoadKnM: 2 });
+    expect(d.widthMm).toBe(230);
+    expect(d.sizedBy.width).toBe('wall thickness');
+  });
+  it('an entered width is never changed', () => {
+    expect(designFirstRingBeam({ ...heavy, userWidthMm: 300 }).widthMm).toBe(300);
+  });
+});
