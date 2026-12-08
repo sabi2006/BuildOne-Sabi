@@ -2,6 +2,8 @@
 import { DEFAULT_BUILDING_CONFIG, BuildingConfig } from '../structuralCalculationService';
 import { calculateProject, computePlinthMasonry, groundFloorWallRuns, groundFloorBeamRuns, DEFAULT_RCC_SLAB, DEFAULT_RCC_RING_BEAM } from '../brickCalculator';
 import { buildFoundation3DModel, findBoxOverlaps } from './geometry3d';
+import { buildMaterialBudget } from '../materialBudget';
+import { resolveFoundationDetails } from './types';
 
 /**
  * The 1st RCC ring beam (ground level) and the raised brick wall on it in the whole chain: walls -> runs -> levels -> 3D boxes -> bricks, mortar,
@@ -146,6 +148,63 @@ describe('computePlinthMasonry', () => {
     expect(x.beam!.depthMm).toBe(300);
     expect(x.beam!.sizedBy.depth).toBe('user');
     expect(x.levels.firstBeam!.depthM).toBeCloseTo(0.3, 4);
+  });
+});
+
+describe('sand filling between the 1st ring beam (G.L.) and the plinth beam level', () => {
+  // 4 pillars, 9 in beams: floor plan (40 ft - 2 × 0.115 m) × (30 ft - 2 × 0.115 m) = 11.962 × 8.914 = 106.63 m²;
+  // beam strips (union of 2 × (20 ft + 9 in) × 9 in and 2 × (14 ft + 9 in) × 9 in less the 4 corner squares 9 in × 9 in) = 4.738 m²; net 101.89 m²
+  const r = proj();
+  const q = r.buildingBOQ!.foundationBasement!.quantities;
+  it('net area = floor area between the beams (hand 101.89 m²), height = plinth height - 0.10 m floor = 0.35 m', () => {
+    expect(q.floorBeamAreaM2).toBeCloseTo(4.738, 1);
+    expect(q.plinthFillAreaM2).toBeCloseTo(106.63 - 4.738, 1);
+    expect(q.plinthFillAreaM2).toBeCloseTo(q.floorAreaM2, 6);
+    expect(q.plinthFillHeightM).toBeCloseTo(0.35, 6);
+  });
+  it('compacted volume = area × height = 35.66 m³ (less than the old gross 40 ft × 30 ft × 0.35 = 39.0 m³), loose = × 1.15 = 41.01 m³', () => {
+    expect(q.plinthFillM3).toBeCloseTo(101.89 * 0.35, 1);
+    expect(q.plinthFillM3).toBeLessThan(40 * FT * 30 * FT * 0.35);
+    expect(q.plinthFillFactor).toBe(1.15);
+    expect(q.plinthFillLooseM3).toBeCloseTo(q.plinthFillM3 * 1.15, 2);
+    expect(prod(r, 'sand').sourceBreakdown.plinthFill).toBeCloseTo(q.plinthFillLooseM3 * 35.3147, 0);
+  });
+  it('the factor is an input: 1.25 gives 25 % on the compacted volume; below 1 or above 2 is clamped', () => {
+    const f = proj({ foundationDetails: { selectionMode: 'manual', columnLoadSource: 'tributary', groundwaterDepthM: 8, plinthFillFactor: 1.25 } as any });
+    const fq = f.buildingBOQ!.foundationBasement!.quantities;
+    expect(fq.plinthFillFactor).toBe(1.25);
+    expect(fq.plinthFillLooseM3).toBeCloseTo(fq.plinthFillM3 * 1.25, 2);
+    expect(prod(f, 'sand').sourceBreakdown.plinthFill).toBeGreaterThan(prod(r, 'sand').sourceBreakdown.plinthFill);
+    expect(resolveFoundationDetails({ plinthFillFactor: 0.5 }).plinthFillFactor).toBe(1);
+    expect(resolveFoundationDetails({ plinthFillFactor: 3 }).plinthFillFactor).toBe(2);
+    expect(resolveFoundationDetails({}).plinthFillFactor).toBe(1.15);
+  });
+  it('a taller raised wall (2 ft) raises the plinth, so the fill height is 0.6096 + 0.3048 - 0.10 = 0.8144 m', () => {
+    const t = proj({ plinthMasonry: { heightMm: 609.6 } });
+    const tq = t.buildingBOQ!.foundationBasement!.quantities;
+    expect(tq.plinthFillHeightM).toBeCloseTo(0.6096 + 0.3048 - 0.1, 3);
+    expect(tq.plinthFillM3).toBeCloseTo(tq.plinthFillAreaM2 * 0.8144, 1);
+  });
+  it('the sand filling does not depend on the beam / wall switches (it is the fill, not the masonry)', () => {
+    const off = proj({ plinthMasonry: { enabled: false } }).buildingBOQ!.foundationBasement!.quantities;
+    expect(off.plinthFillM3).toBeCloseTo(q.plinthFillM3, 6);
+  });
+  it('states it in the assumptions, with the factor labelled as practice (not a code value), and nothing with a basement', () => {
+    const a = r.buildingBOQ!.assumptions.join(' ');
+    expect(a).toContain('Sand filling between the 1st RCC ring beam');
+    expect(a).toContain('NOT a code value');
+    const b = proj({ basement: { enabled: true } as any });
+    expect(b.buildingBOQ!.foundationBasement!.quantities.plinthFillM3).toBe(0);
+    expect(b.buildingBOQ!.assumptions.join(' ')).toContain('No plinth sand filling is counted');
+  });
+  it('the products & budget list shows the same filling with the factor used (not a fixed 1.15)', () => {
+    const f = proj({ foundationDetails: { selectionMode: 'manual', columnLoadSource: 'tributary', groundwaterDepthM: 8, plinthFillFactor: 1.25 } as any });
+    const bud = buildMaterialBudget({ boq: f.buildingBOQ!, structural: f.structuralSummary });
+    const use = bud.products.find(p => p.id === 'sand')!.uses.find(u => u.place === 'Sand filling of the plinth')!;
+    expect(use.note).toContain('1.25');
+    const fq = f.buildingBOQ!.foundationBasement!.quantities;
+    const mix = bud.mixPlaces.find(m => m.place === 'Sand filling of the plinth')!;
+    expect(mix.volumeM3).toBeCloseTo(fq.plinthFillM3, 1); // the compacted volume is recovered with the same factor
   });
 });
 

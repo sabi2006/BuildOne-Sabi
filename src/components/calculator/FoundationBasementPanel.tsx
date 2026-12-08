@@ -293,6 +293,9 @@ export function FoundationBasementPanel({ config, onChange, design }: Props) {
           <NumField label="Plinth Height (G.L. to plinth level)" unit="m" value={fd.plinthHeightM ?? 0.45} step={0.05} min={0}
             hint="Height of the plinth level above the ground level G.L. (practice value 0.45 m, not a code clause). The founding depth is measured from G.L.; the pedestal and the sand filling use this height. Not applied with a basement."
             onChange={(v) => setFd({ plinthHeightM: v ?? 0.45 })} />
+          <NumField label="Plinth Sand Fill Factor (loose / compacted)" value={fd.plinthFillFactor ?? 1.15} step={0.01} min={1}
+            hint="Sand filling from the 1st RCC ring beam (G.L.) up to the underside of the floor, laid in layers, watered and rammed. Loose sand to buy = compacted volume × this factor. Site practice (default 1.15), not a code value; use a higher value for strongly rammed filling (1.0 to 2.0). The volume is the net area between the plinth beams × the fill height."
+            onChange={(v) => setFd({ plinthFillFactor: v ?? 1.15 })} />
           <NumField label="Sand Bed under P.C.C." unit="mm" value={fd.sandBedMm ?? 50} step={10} min={0}
             hint="Compacted sand blinding below the founding level under every footing / raft / basement P.C.C. (site practice, default 50 mm; 0 = none). It adds excavation and sand to the BOQ."
             onChange={(v) => setFd({ sandBedMm: Math.max(0, v ?? 50) })} />

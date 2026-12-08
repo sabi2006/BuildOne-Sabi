@@ -117,6 +117,8 @@ export interface FoundationDetailsConfig {
   plinthHeightM?: number;
   /** Sand bed (blinding) under the P.C.C. of every footing / raft / basement base, mm. Site practice (not a code clause), default 50; 0 = none. It lies below the founding level. */
   sandBedMm?: number;
+  /** Sand filling inside the plinth (1st ring beam top at G.L. up to the underside of the floor): loose-to-compacted factor, loose sand bought = compacted volume × factor. Site practice (default 1.15, the app's sand factor), NOT a code value; clamped 1.0 - 2.0 */
+  plinthFillFactor?: number;
   /** Backfill the footing pits and the ring around the basement with sand instead of the excavated soil (poor / black cotton soil practice). Default off. */
   sandBackfill?: boolean;
   /** Foundation–soil contact (base friction δ, adhesion) used by the sliding check */
@@ -188,6 +190,7 @@ export const DEFAULT_FOUNDATION_DETAILS: FoundationDetailsConfig = {
   pccThicknessMm: 100,
   plinthHeightM: 0.45,
   sandBedMm: 50,
+  plinthFillFactor: 1.15,
   designPreference: 'balanced'
 };
 
@@ -210,9 +213,11 @@ export const DEFAULT_BASEMENT_CONFIG: BasementConfig = {
 
 /** Fill in defaults for configs saved before these fields existed. */
 export function resolveFoundationDetails(d?: Partial<FoundationDetailsConfig>): FoundationDetailsConfig {
+  const f = d?.plinthFillFactor;
   return {
     ...DEFAULT_FOUNDATION_DETAILS,
     ...d,
+    plinthFillFactor: typeof f === 'number' && Number.isFinite(f) ? Math.min(2, Math.max(1, f)) : DEFAULT_FOUNDATION_DETAILS.plinthFillFactor,
     investigation: { ...DEFAULT_FOUNDATION_DETAILS.investigation, ...(d?.investigation || {}) }
   };
 }

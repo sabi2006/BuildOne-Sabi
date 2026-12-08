@@ -1,17 +1,17 @@
 # Graph Report - brick-factory  (2026-12-08)
 
 ## Corpus Check
-- 176 files · ~406,992 words
+- 176 files · ~408,132 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 2, .prisma 1, .ico 1)
 
 ## Summary
-- 1874 nodes · 4526 edges · 105 communities (100 shown, 5 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 385 edges (avg confidence: 0.95)
+- 1874 nodes · 4532 edges · 105 communities (100 shown, 5 thin omitted)
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 386 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `40e80dd7`
+- Built from commit: `1c9e66ec`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -59,7 +59,7 @@
 - migration.sql
 - foundationLayers.ts
 - NeatPdfDoc
-- buildingFrame.ts
+- analyseBuildingFrame
 - designIsolatedFooting
 - BRICK FACTORY — FINAL AUDIT REPORT: INDEPENDENT VERIFICATION & DISCREPANCY RECONCILIATION
 - BuildingAssembly3D.tsx
@@ -99,9 +99,9 @@
 - calculateFootingRcc
 - FoundationBasement3D.tsx
 - geometry3d.test.ts
-- section.ts
+- 5. The calculation pipeline
 - react
-- FoundationReport.test.tsx
+- plinthMasonryIntegration.test.ts
 - 2. Milestone-by-Milestone Architectural Changes
 - frameIntegration.test.ts
 - polygon.ts
@@ -117,7 +117,7 @@
 - SLAB IMPLEMENTATION REPORT
 - detectPillarToPillarBeams
 - 3. Material Calculations Domain Entities (Composite & Mapped)
-- CaseForces
+- buildingFrame.ts
 - scenarios.test.ts
 - CalculatorContext.tsx
 - WebGLErrorBoundary
@@ -135,16 +135,16 @@
 10. `useCalculator()` - 30 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `5.4 Basement (`foundation/basementDesignService.ts`)` --references--> `footingBelowBasement()`  [INFERRED]
-  docs/TECHNICAL_DOCUMENTATION.md → src/lib/foundation/geometry3d.ts
-- `6.1 Coordinate frame` --references--> `buildFoundation3DModel()`  [INFERRED]
-  docs/TECHNICAL_DOCUMENTATION.md → src/lib/foundation/geometry3d.ts
-- `3.1 The AI Visual Estimator pages` --references--> `buildMaterialBudget()`  [INFERRED]
-  docs/TECHNICAL_DOCUMENTATION.md → src/lib/materialBudget.ts
-- `4.3 Database (`prisma/schema.prisma`)` --references--> `BuildingModel`  [INFERRED]
-  docs/TECHNICAL_DOCUMENTATION.md → src/lib/brickCalculator.ts
-- `5.6 Bar bending schedule (`foundation/bbs.ts`)` --references--> `splitRun()`  [INFERRED]
-  docs/TECHNICAL_DOCUMENTATION.md → src/lib/foundation/bbs.ts
+- `File 1: `src/lib/brickCalculator.ts`` --references--> `Pillar`  [INFERRED]
+  FINAL_INTEGRATION_REVIEW.md → src/lib/brickCalculator.ts
+- `Contract 1: `Pillar` Type Definition Enhancement` --references--> `Pillar`  [INFERRED]
+  PILLAR_DEPENDENCY_ANALYSIS.md → src/lib/brickCalculator.ts
+- `File 1: `src/lib/brickCalculator.ts`` --references--> `Pillar`  [INFERRED]
+  PILLAR_DEPENDENCY_ANALYSIS.md → src/lib/brickCalculator.ts
+- `2. Update and Deletion` --references--> `detectPillarToPillarBeams()`  [INFERRED]
+  BEAM_DEPENDENCY_ANALYSIS.md → src/lib/brickCalculator.ts
+- `Bug 6: Inconsistent Pillar Coordinates in 3D Beam Detection (`floorPillars` vs. `effectivePillars`)` --references--> `detectPillarToPillarBeams()`  [INFERRED]
+  BEAM_DEPENDENCY_ANALYSIS.md → src/lib/brickCalculator.ts
 
 ## Import Cycles
 - 3-file cycle: `src/lib/foundation/rcDesign.ts -> src/lib/structuralCalculationService.ts -> src/lib/rebarChecks.ts -> src/lib/foundation/rcDesign.ts`
@@ -209,7 +209,7 @@ Nodes (13): 1. Executive Summary, 3. Complete Test Suites Execution, 4. Git Diff
 
 ### Community 15 - "frame.ts"
 Cohesion: 0.10
-Nodes (30): choleskyBackSolve(), choleskyFactor(), concreteModulusKnM2(), cross(), dot(), equivalentLoadLocal(), FrameError, FrameLoadCase (+22 more)
+Nodes (30): choleskyBackSolve(), choleskyFactor(), cross(), dot(), equivalentLoadLocal(), FrameError, FrameMember, FrameModel (+22 more)
 
 ### Community 16 - "Call method"
 Cohesion: 0.07
@@ -272,8 +272,8 @@ Cohesion: 0.29
 Nodes (6): **Important Constraints**, INPUT, OUTPUT, PREREQUISITES, PROCESS, Test Document Format
 
 ### Community 31 - "concreteMix.ts"
-Cohesion: 0.06
-Nodes (47): 5.1 Structural engine (`structuralCalculationService.ts`), 5.2 Frame analysis (`foundation/frame.ts`, `buildingFrame.ts`), 5.3 Foundation design (`foundation/foundationDesignService.ts`), 5.4 Basement (`foundation/basementDesignService.ts`), 5.6 Bar bending schedule (`foundation/bbs.ts`), 5.7 Concrete mixing (`concreteMix.ts`), 5.8 Plaster (`brickCalculator.ts`), 5.9 BOQ and budget (+39 more)
+Cohesion: 0.08
+Nodes (32): ICON, inr(), num(), ProductsBudget(), BuildingBOQSummary, PlasterEstimate, byVolume(), byWeight() (+24 more)
 
 ### Community 32 - "spec-system-prompt-loader.md"
 Cohesion: 0.40
@@ -307,9 +307,9 @@ Nodes (20): 1. Executive Summary, 2. Foundation Data Flow Architecture, 3.1 Grou
 Cohesion: 0.11
 Nodes (18): 1. Methodological Source of Truth & Verification Standards, 4.10 `Review`, 4.1 `User`, 4.3 `Product`, 4.4 `Category`, 4.5 `ProductImage`, 4.6 `Cart`, 4.7 `CartItem` (+10 more)
 
-### Community 43 - "buildingFrame.ts"
-Cohesion: 0.14
-Nodes (17): analyseBuildingFrame(), bayEdgeLoad(), BuildingFrameBay, BuildingFrameBeam, BuildingFrameColumn, BuildingFrameInput, EdgeProfile, FrameColumnForces (+9 more)
+### Community 43 - "analyseBuildingFrame"
+Cohesion: 0.24
+Nodes (7): analyseBuildingFrame(), bayEdgeLoad(), BuildingFrameInput, sumFns(), col(), grid(), concreteModulusKnM2()
 
 ### Community 44 - "designIsolatedFooting"
 Cohesion: 0.25
@@ -432,8 +432,8 @@ Cohesion: 0.17
 Nodes (11): 1. Domain Model Overview, 2. Core Entities & Structural Class Diagram, 3.1. Pillars & Continuous Column Shafts, 3.3. RCC Slabs & Roof Slabs, 3.4. Foundations & Dynamic Isolated Footings, 3.5. 2D CAD Editor & 3D Visualization Synchronization, 3.6. State Management & Serialization, 3. Subsystem Architectural Relationships (+3 more)
 
 ### Community 74 - "lateral.ts"
-Cohesion: 0.26
-Nodes (13): BuildingFrameLateral, add(), columnCombinations(), designHorizontalCoefficient(), distributeBaseShear(), fundamentalPeriod(), seismicForces(), SeismicParams (+5 more)
+Cohesion: 0.27
+Nodes (13): add(), columnCombinations(), designHorizontalCoefficient(), distributeBaseShear(), fundamentalPeriod(), seismicFloorWeightKn(), seismicForces(), SeismicSoil (+5 more)
 
 ### Community 75 - "Pillar"
 Cohesion: 0.16
@@ -467,17 +467,17 @@ Nodes (19): 2.3 `Wall`, 2.4 `Opening`, 3.3 `Brick`, 8.6 Non-Relational Schema Bo
 Cohesion: 0.25
 Nodes (7): BoxSpec, basementCfg, designOf(), fd, geo(), INNER, project()
 
-### Community 83 - "section.ts"
-Cohesion: 0.28
-Nodes (8): buildFoundationSection(), DPC_THICKNESS_M, FLOORING_THICKNESS_M, FoundationSection, PCC_PROJECTION_M, pickElement(), r2(), SectionLayer
+### Community 83 - "5. The calculation pipeline"
+Cohesion: 0.20
+Nodes (12): 5.1 Structural engine (`structuralCalculationService.ts`), 5.2 Frame analysis (`foundation/frame.ts`, `buildingFrame.ts`), 5.3 Foundation design (`foundation/foundationDesignService.ts`), 5.4 Basement (`foundation/basementDesignService.ts`), 5.6 Bar bending schedule (`foundation/bbs.ts`), 5.7 Concrete mixing (`concreteMix.ts`), 5.8 Plaster (`brickCalculator.ts`), 5.9 BOQ and budget (+4 more)
 
 ### Community 84 - "react"
 Cohesion: 0.29
 Nodes (11): react, CalculatorContent(), CalculatorPage(), ModeSwitch(), AIAnalysisResults(), AIAnalysisResultsProps, AIDetectedDetails, ImageUpload() (+3 more)
 
-### Community 85 - "FoundationReport.test.tsx"
-Cohesion: 0.29
-Nodes (7): react-dom@19.2.8, react-dom, bsm, count(), design(), html(), project()
+### Community 85 - "plinthMasonryIntegration.test.ts"
+Cohesion: 0.31
+Nodes (6): FOUR, proj(), project(), wall(), buildMaterialBudget(), r()
 
 ### Community 86 - "2. Milestone-by-Milestone Architectural Changes"
 Cohesion: 0.25
@@ -508,16 +508,16 @@ Cohesion: 0.67
 Nodes (3): 4.6 Dynamic Column Section & Axial Strength (IS 456 Cl. 39.3), Capacity Utilization Ratio, Slenderness Ratio Check (Short Column Criterion)
 
 ### Community 93 - "FoundationReport.tsx"
-Cohesion: 0.33
-Nodes (13): BasementElementCard(), ChecksTable(), fmt(), FoundationElementCard(), FoundationReport(), KV(), List(), STATUS_STYLE (+5 more)
+Cohesion: 0.18
+Nodes (21): BasementElementCard(), ChecksTable(), fmt(), FoundationElementCard(), FoundationReport(), KV(), List(), STATUS_STYLE (+13 more)
 
 ### Community 96 - "columnSegments.ts"
 Cohesion: 0.29
 Nodes (9): allPillars(), columnSegments(), mapAll(), mergeColumnSegments(), MIN_SEGMENT_M, samePlace(), segmentHeightM(), SegmentResult (+1 more)
 
 ### Community 98 - "BuildingConfig"
-Cohesion: 0.12
-Nodes (15): DEFAULT_RCC_RING_BEAM, DEFAULT_RCC_SLAB, LEGACY_BACKFILL_RATE_PER_M3, fd, project(), run(), IntegrationArgs, PlinthMasonryConfig (+7 more)
+Cohesion: 0.10
+Nodes (19): react-dom@19.2.8, react-dom, bsm, count(), design(), html(), project(), DEFAULT_RCC_RING_BEAM (+11 more)
 
 ### Community 100 - "3. Verification of Requirements"
 Cohesion: 0.09
@@ -539,9 +539,9 @@ Nodes (36): 3. Relevant Files and Functions, 6. Potential Risks, Key Audit Findi
 Cohesion: 0.36
 Nodes (8): 3.1 `MaterialEstimate` (Actual: `CalculationResult` & `RCCProjectEstimate`), 3.5 `Cement`, 3.6 `Sand` / Fine Aggregate, 3.7 `Concrete`, 3. Material Calculations Domain Entities (Composite & Mapped), RCCProjectEstimate, ConcreteMixDetails, FineAggregateType
 
-### Community 106 - "CaseForces"
-Cohesion: 0.38
-Nodes (7): BuildingFrameLateralResult, BuildingFrameResult, LoadPathColumn, CaseForces, CaseId, ColumnCombo, SeismicDirectionResult
+### Community 106 - "buildingFrame.ts"
+Cohesion: 0.17
+Nodes (17): BuildingFrameBay, BuildingFrameBeam, BuildingFrameColumn, BuildingFrameLateral, BuildingFrameLateralResult, BuildingFrameResult, EdgeProfile, FrameColumnForces (+9 more)
 
 ### Community 109 - "scenarios.test.ts"
 Cohesion: 0.22
@@ -557,17 +557,17 @@ Nodes (28): 2.6 `Footing` / Foundation, 3.2 `SoilConfig` (Actual: `SoilMetadata`
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `calculateProject()` connect `calculateProject` to `integration.ts`, `brickCalculator.ts`, `FoundationBasementPanel.tsx`, `calculateBuildingStructuralSummary`, `VisualEstimator3D.tsx`, `concreteMix.ts`, `4. Deep Audit of the 16 Pre-existing Legacy Test Failures`, `foundationLayers.ts`, `Final Graph Report — Brick Factory Architecture`, `Graphify Automation & Developer Guide — Brick Factory`, `7. Phase 3: Final Implementation Plan & Test Checklist`, `geometry3d.ts`, `BuildingEditor.tsx`, `BuildOne (Brick Factory): Technical Documentation`, `lateralFoundation.test.ts`, `Pillar`, `2. Implemented Capabilities & File Changes`, `geometry3d.test.ts`, `FoundationReport.test.tsx`, `2. Milestone-by-Milestone Architectural Changes`, `frameIntegration.test.ts`, `FoundationReport.tsx`, `BuildingConfig`, `3. Verification of Requirements`, `detectPillarToPillarBeams`, `scenarios.test.ts`, `CalculatorContext.tsx`?**
-  _High betweenness centrality (0.146) - this node is a cross-community bridge._
+- **Why does `calculateProject()` connect `calculateProject` to `integration.ts`, `brickCalculator.ts`, `FoundationBasementPanel.tsx`, `calculateBuildingStructuralSummary`, `VisualEstimator3D.tsx`, `4. Deep Audit of the 16 Pre-existing Legacy Test Failures`, `foundationLayers.ts`, `Final Graph Report — Brick Factory Architecture`, `Graphify Automation & Developer Guide — Brick Factory`, `7. Phase 3: Final Implementation Plan & Test Checklist`, `geometry3d.ts`, `BuildingEditor.tsx`, `BuildOne (Brick Factory): Technical Documentation`, `lateralFoundation.test.ts`, `Pillar`, `2. Implemented Capabilities & File Changes`, `geometry3d.test.ts`, `5. The calculation pipeline`, `plinthMasonryIntegration.test.ts`, `2. Milestone-by-Milestone Architectural Changes`, `frameIntegration.test.ts`, `FoundationReport.tsx`, `BuildingConfig`, `3. Verification of Requirements`, `detectPillarToPillarBeams`, `scenarios.test.ts`, `CalculatorContext.tsx`?**
+  _High betweenness centrality (0.131) - this node is a cross-community bridge._
 - **Are the 42 inferred relationships involving `calculateProject()` (e.g. with `3. Relevant Files and Functions` and `4. Synchronization (2D vs. Context vs. 3D)`) actually correct?**
   _`calculateProject()` has 42 INFERRED edges - model-reasoned connections that need verification._
 - **Should `FoundationDesignParams` be split into smaller, more focused modules?**
   _Cohesion score 0.08045977011494253 - nodes in this community are weakly interconnected._
-- **Why does `splitWallByPillars()` connect `VisualEstimator3D.tsx` to `Full Building Construction Calculation & Structural Engineering Manual`, `calculateProject`, `brickCalculator.ts`, `4. Deep Audit of the 16 Pre-existing Legacy Test Failures`, `detectPillarToPillarBeams`, `3. Comprehensive Module Breakdown`, `BuildingEditor.tsx`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+- **Why does `calculateDynamicPillarFooting()` connect `detectPillarToPillarBeams` to `8. Limitations & Unverified Engineering Relationships`, `3. Verification of Requirements`, `calculateProject`, `brickCalculator.ts`, `3. Subsystem Architectural Relationships`, `foundationLayers.ts`, `BRICK FACTORY — FINAL AUDIT REPORT: INDEPENDENT VERIFICATION & DISCREPANCY RECONCILIATION`, `Final Graph Report — Brick Factory Architecture`, `2. Milestone-by-Milestone Architectural Changes`, `VisualEstimator3D.tsx`, `BuildingEditor.tsx`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `BuildingEditor()` (e.g. with `4. Architecture Coverage & Boundary Analysis` and `6. Verification Summary Table`) actually correct?**
   _`BuildingEditor()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `integration.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.11822660098522167 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `react` to `integration.ts`, `memberDefaults.ts`, `package.json`, `VisualEstimator3D.tsx`, `CalculatorContext.tsx`, `concreteMix.ts`, `BuildingAssembly3D.tsx`, `BuildingModel`, `BuildingEditor.tsx`, `BeamSolid.tsx`, `BuildOne (Brick Factory): Technical Documentation`, `columnGeometry.ts`, `framer-motion`, `Floor`, `three`, `FoundationBasement3D.tsx`, `FoundationReport.test.tsx`, `ScrollStoryScene.tsx`, `FoundationReport.tsx`, `CalculatorContext.tsx`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Why does `splitWallByPillars()` connect `VisualEstimator3D.tsx` to `Full Building Construction Calculation & Structural Engineering Manual`, `calculateProject`, `brickCalculator.ts`, `4. Deep Audit of the 16 Pre-existing Legacy Test Failures`, `detectPillarToPillarBeams`, `3. Comprehensive Module Breakdown`, `BuildingEditor.tsx`?**
+  _High betweenness centrality (0.063) - this node is a cross-community bridge._

@@ -33,8 +33,16 @@ export interface FoundationBasementQuantities {
   excavationM3: number;
   backfillM3: number;
   pccM3: number;
-  /** Sand filling of the plinth: footprint × (plinth height − flooring thickness), m³ (0 with a basement) */
+  /**
+   * Sand filling of the plinth, between the 1st ring beam (top at G.L.) and the underside of the floor (0 with a basement):
+   * net plan area (the floor area between the plinth beams: beams, raised wall and pillars are not filled) × fill height, compacted m³.
+   * Loose sand to buy = compacted × `plinthFillFactor`.
+   */
   plinthFillM3: number;
+  plinthFillAreaM2: number;
+  plinthFillHeightM: number;
+  plinthFillFactor: number;
+  plinthFillLooseM3: number;
   /** Ground floor inside the walls (0 with a basement): plan area, concrete (P.C.C. mix, no steel) and cement finish (wet volumes).
    *  The area is laid between the plinth beams: `floorBeamAreaM2` (the beam strips inside the floor, passed in by the BOQ) is already taken out. */
   floorAreaM2: number;
@@ -72,7 +80,7 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 export function buildFoundationBasementQuantities(
   design: FoundationBasementIntegration,
-  options?: { plinthThicknessM?: number; workingSpaceM?: number; floorBeamAreaM2?: number }
+  options?: { plinthThicknessM?: number; workingSpaceM?: number; floorBeamAreaM2?: number; plinthFillFactor?: number }
 ): FoundationBasementQuantities {
   const plinth = options?.plinthThicknessM ?? 0.1;
   const ws = options?.workingSpaceM ?? 0.3;
@@ -223,6 +231,12 @@ export function buildFoundationBasementQuantities(
   // the floor is cast between the plinth beams, not over them
   const floorBeamArea = Math.min(floorGross, Math.max(0, options?.floorBeamAreaM2 ?? 0));
   const floorArea = floorGross - floorBeamArea;
+  // sand filling of the plinth: from G.L. (top of the 1st ring beam) to the underside of the floor, over the net plan area between the beams (the floor area)
+  const fillH = !basementOn ? Math.max(0, plinthH - plinth) : 0;
+  const fillArea = fillH > 0 ? floorArea : 0;
+  const fillFactor = Math.min(2, Math.max(1, options?.plinthFillFactor ?? 1.15));
+  const plinthFillM3 = fillArea * fillH;
+  if (plinthFillM3 > 0) notes.push(`Sand filling of the plinth: ${r3(fillArea)} m² (net, between the plinth beams) × ${r3(fillH)} m (G.L. to the underside of the floor) = ${r3(plinthFillM3)} m³ compacted, × ${fillFactor} loose-to-compacted factor (site practice, not a code value) = ${r3(plinthFillM3 * fillFactor)} m³ of sand to buy.`);
   const rcc = footingRccM3 + pedestalRccM3;
   const hasQuantities = rcc > 0 || basementWallRccM3 + basementSlabRccM3 > 0;
   notes.push('Pile foundations are not costed (pile design is not verified).');
@@ -232,7 +246,7 @@ export function buildFoundationBasementQuantities(
   return {
     hasQuantities, foundationComplete, basementComplete, basementEnabled: basementOn,
     sandBedM3: r3(sandBedM3), sandBedMm, sandBackfillM3: r3(sandBackfillM3),
-    excavationM3: r3(excavationM3), backfillM3: r3(backfillM3), pccM3: r3(pccM3), plinthFillM3: r3(!basementOn && L > 0 && B > 0 ? L * B * Math.max(0, plinthH - plinth) : 0),
+    excavationM3: r3(excavationM3), backfillM3: r3(backfillM3), pccM3: r3(pccM3), plinthFillM3: r3(plinthFillM3), plinthFillAreaM2: r3(fillArea), plinthFillHeightM: r3(fillH), plinthFillFactor: fillFactor, plinthFillLooseM3: r3(plinthFillM3 * fillFactor),
     floorAreaM2: r3(floorArea), floorBeamAreaM2: r3(floorBeamArea), floorConcreteM3: r3(floorArea * FLOOR_CONCRETE_M), floorFinishM3: r3(floorArea * FLOOR_FINISH_M),
     foundationRccM3: r3(rcc), footingRccM3: r3(footingRccM3), pedestalRccM3: r3(pedestalRccM3),
     basementWallRccM3: r3(basementWallRccM3), basementSlabRccM3: r3(basementSlabRccM3),
@@ -251,7 +265,7 @@ export interface FoundationBasementCosts {
   backfill: number;
   foundationFormwork: number;
   basementFormwork: number;
-  /** Value of the plinth sand filling at the sand price: information only, it is part of the BOQ sand product */
+  /** Value of the plinth sand filling (the loose sand to buy) at the sand price: information only, it is part of the BOQ sand product */
   plinthFill: number;
   basementRccLabour: number;
   waterproofing: number;
@@ -290,7 +304,7 @@ export function priceFoundationBasement(
   const drainage = priced(q.drainPerimeterM, rates.drainagePerimeterRatePerM, 'Perimeter drain (m)');
   const sump = priced(q.sumpCount, rates.sumpRatePerNo, 'Sump and pump (nos)');
 
-  const plinthFill = q.plinthFillM3 * (rates.sandPricePerCft ?? 55) * 35.3147;
+  const plinthFill = (q.plinthFillLooseM3 ?? q.plinthFillM3) * (rates.sandPricePerCft ?? 55) * 35.3147;
   // the sand filling of the plinth is a MATERIAL: it is carried in the sand product of the BOQ (priced there), not here, so it is not counted twice
   const foundationLabour = excavation + backfill + foundationFormwork;
   const basementLabour = basementFormwork + basementRccLabour + waterproofing + drainage + sump;

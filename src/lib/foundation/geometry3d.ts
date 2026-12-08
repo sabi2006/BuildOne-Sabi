@@ -350,7 +350,7 @@ export function buildFoundation3DModel(args: Geometry3DArgs): Foundation3DModel 
   // plinth filling and damp-proof course (sectional layers of a framed building: footing, pedestal, sand filling, flooring, DPC)
   if (!basementOn && plinthH > plinth + 0.05 && L > 0 && W > 0) {
     boxes.push(box('plinth-fill', 'plinth', 'fill', 'foundation', 0, L, -plinthH, -plinth, -W, 0, 'NOT_VERIFIED',
-      { label: `Sand filling ${Math.round((plinthH - plinth) * 1000)} mm (G.L. to underside of flooring)`, note: 'Compacted sand between the plinth beams, under the flooring. Not a designed element.' }));
+      { label: `Sand filling ${Math.round((plinthH - plinth) * 1000)} mm (1st ring beam / G.L. to underside of flooring)`, note: 'Compacted sand between the plinth beams, under the flooring (quantity: net area between the beams). Not a designed element.' }));
   }
   if (!basementOn && plinthH > 0) {
     const t = args.dpcThicknessM ?? 0.04;

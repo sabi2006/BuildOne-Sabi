@@ -4857,7 +4857,7 @@ export function calculateBuildingBOQ(params: {
   // Detailed foundation/basement design (replaces the legacy foundation quantities only when fully designed)
   const fbPlan = params.foundationBasementDesign?.summary.plan;
   const floorBeamAreaM2 = bModel && fbPlan ? groundFloorBeamAreaM2(bModel, fbPlan.lengthM, fbPlan.widthM) : 0;
-  const fbq = params.foundationBasementDesign ? buildFoundationBasementQuantities(params.foundationBasementDesign, { floorBeamAreaM2 }) : undefined;
+  const fbq = params.foundationBasementDesign ? buildFoundationBasementQuantities(params.foundationBasementDesign, { floorBeamAreaM2, plinthFillFactor: resolveFoundationDetails(params.buildingModel?.buildingConfig?.foundationDetails).plinthFillFactor }) : undefined;
   const useFbFoundation = !!fbq && fbq.hasQuantities && fbq.foundationComplete;
   const useFbBasement = !!fbq && fbq.basementEnabled && fbq.basementComplete && fbq.basementRccM3 > 0;
   const basementRccM3 = useFbBasement ? fbq!.basementRccM3 : 0;
@@ -4903,8 +4903,8 @@ export function calculateBuildingBOQ(params: {
     footingBedSandM3 = params.foundationEstimate.totalSandFillVolumeM3 || (params.foundationEstimate.totalSandFillCft / 35.3147) || 0;
   }
   const footingBedSandCft = footingBedSandM3 * 35.3147;
-  // Sand filling inside the plinth (G.L. to the underside of the flooring), loose volume = compacted × 1.15 (the app's sand compaction factor)
-  const plinthSandCft = useFbFoundation ? (fbq!.plinthFillM3 || 0) * 1.15 * 35.3147 : 0;
+  // Sand filling inside the plinth (1st ring beam top at G.L. to the underside of the flooring), net area between the beams; loose sand = compacted × the plinth fill factor (default 1.15)
+  const plinthSandCft = useFbFoundation ? (fbq!.plinthFillLooseM3 || 0) * 35.3147 : 0;
   // sand backfill of the footing pits (option): the backfill volume is sand instead of soil
   const sandBackfillCft = useFbFoundation ? (fbq!.sandBackfillM3 || 0) * 1.15 * 35.3147 : 0;
 
@@ -5477,6 +5477,9 @@ export function calculateBuildingBOQ(params: {
     fbq && !fbq.basementEnabled && fbq.floorAreaM2 > 0
       ? `Ground floor: ${r1(fbq.floorAreaM2)} m² between the plinth beams (the ${r1(fbq.floorBeamAreaM2)} m² of plinth beam strips inside the floor is not counted again), ${Math.round(FLOOR_CONCRETE_M * 1000)} mm plain concrete (P.C.C. mix, no steel) + ${Math.round(FLOOR_FINISH_M * 1000)} mm cement mortar finish (practice split, not a code value).`
       : 'No ground floor is counted (a basement base slab is the floor, or no plan area).',
+    fbq && !fbq.basementEnabled && fbq.plinthFillM3 > 0
+      ? `Sand filling between the 1st RCC ring beam (G.L.) and the plinth beam level, under the floor: ${r1(fbq.plinthFillAreaM2)} m² net (floor area between the plinth beams: beams, raised wall and pillars are not filled) × ${fbq.plinthFillHeightM.toFixed(2)} m (G.L. to the underside of the floor) = ${r1(fbq.plinthFillM3)} m³ compacted, × ${fbq.plinthFillFactor} loose-to-compacted factor = ${r1(fbq.plinthFillLooseM3)} m³ of sand bought (laid in layers, watered and rammed; the factor is site practice, NOT a code value; ramming and watering labour is not priced separately).`
+      : 'No plinth sand filling is counted (a basement, no plinth height or no floor area).',
     sandBulk > 1
       ? `Sand bulking ${r1(sandBulk * 100 - 100)}% added to the sand of volume-batched concrete and of mortar (damp sand measured loose).`
       : 'No sand bulking added (dry-volume factors 1.54 / 1.33 already allow for voids); set a bulking % in the rates if damp sand is measured loose.',

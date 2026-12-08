@@ -140,6 +140,7 @@ export function buildMaterialBudget(input: MaterialBudgetInput): MaterialBudget 
   const cementP = prod('cement'), sandP = prod('sand'), aggP = prod('coarse_aggregate'), steelP = prod('tmt_steel'), wireP = prod('binding_wire'), bricksP = prod('bricks');
   const cementSrc = cementP?.sourceBreakdown ?? {};
   const sandSrc = sandP?.sourceBreakdown ?? {};
+  const plinthFillFactor = boq.foundationBasement?.quantities.plinthFillFactor ?? 1.15; // loose-to-compacted factor of the plinth sand filling
   const st = steelP?.sourceBreakdown ?? {};
   const steelByPlace = { footings: st.footings ?? 0, basement: st.basement ?? 0, columns: st.columns ?? 0, beams: st.beams ?? 0, slabs: st.slabs ?? 0 };
 
@@ -158,7 +159,7 @@ export function buildMaterialBudget(input: MaterialBudgetInput): MaterialBudget 
   ]);
   const sandUses = keep([
     { place: PLACE.bedding, quantity: r(sandSrc.bedding ?? 0, 1) },
-    { place: PLACE.plinthFill, quantity: r(sandSrc.plinthFill ?? 0, 1), note: 'compacted volume × 1.15' },
+    { place: PLACE.plinthFill, quantity: r(sandSrc.plinthFill ?? 0, 1), note: `net area × fill height (compacted) × ${plinthFillFactor}` },
     { place: PLACE.sandBackfill, quantity: r(sandSrc.sandBackfill ?? 0, 1), note: 'compacted volume × 1.15' },
     { place: PLACE.pcc, quantity: r(sandCftOf(vol.pcc * pcc.sandKg), 1) },
     { place: PLACE.groundFloor, quantity: r(sandCftOf(vol.groundFloor * pcc.sandKg), 1) },
@@ -243,7 +244,7 @@ export function buildMaterialBudget(input: MaterialBudgetInput): MaterialBudget 
   for (const [place, cft] of [[PLACE.bedding, sandSrc.bedding ?? 0], [PLACE.sandBackfill, sandSrc.sandBackfill ?? 0]] as const) {
     if (cft > 0) mixPlaces.push({ place, kind: 'filling', mix: 'compacted sand', volumeM3: r(cft / 1.15 / CFT_PER_M3, 2), cementBags: 0, sandCft: r(cft, 1), jalliCft: 0, waterL: 0, steelKg: 0 });
   }
-  if ((sandSrc.plinthFill ?? 0) > 0) mixPlaces.push({ place: PLACE.plinthFill, kind: 'filling', mix: 'compacted sand', volumeM3: r((sandSrc.plinthFill ?? 0) / 1.15 / CFT_PER_M3, 2), cementBags: 0, sandCft: r(sandSrc.plinthFill ?? 0, 1), jalliCft: 0, waterL: 0, steelKg: 0 });
+  if ((sandSrc.plinthFill ?? 0) > 0) mixPlaces.push({ place: PLACE.plinthFill, kind: 'filling', mix: 'compacted sand', volumeM3: r((sandSrc.plinthFill ?? 0) / plinthFillFactor / CFT_PER_M3, 2), cementBags: 0, sandCft: r(sandSrc.plinthFill ?? 0, 1), jalliCft: 0, waterL: 0, steelKg: 0 });
 
   const methodNotes = [
     `Structural concrete: ${rcc.grade}, ${rcc.label}. ${rcc.note}`,
