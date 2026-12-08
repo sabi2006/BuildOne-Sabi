@@ -1,7 +1,7 @@
 # Graph Report - brick-factory  (2026-12-08)
 
 ## Corpus Check
-- 176 files · ~408,132 words
+- 176 files · ~409,515 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 2, .prisma 1, .ico 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1c9e66ec`
+- Built from commit: `e8a4002a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -558,16 +558,16 @@ Nodes (28): 2.6 `Footing` / Foundation, 3.2 `SoilConfig` (Actual: `SoilMetadata`
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `calculateProject()` connect `calculateProject` to `integration.ts`, `brickCalculator.ts`, `FoundationBasementPanel.tsx`, `calculateBuildingStructuralSummary`, `VisualEstimator3D.tsx`, `4. Deep Audit of the 16 Pre-existing Legacy Test Failures`, `foundationLayers.ts`, `Final Graph Report — Brick Factory Architecture`, `Graphify Automation & Developer Guide — Brick Factory`, `7. Phase 3: Final Implementation Plan & Test Checklist`, `geometry3d.ts`, `BuildingEditor.tsx`, `BuildOne (Brick Factory): Technical Documentation`, `lateralFoundation.test.ts`, `Pillar`, `2. Implemented Capabilities & File Changes`, `geometry3d.test.ts`, `5. The calculation pipeline`, `plinthMasonryIntegration.test.ts`, `2. Milestone-by-Milestone Architectural Changes`, `frameIntegration.test.ts`, `FoundationReport.tsx`, `BuildingConfig`, `3. Verification of Requirements`, `detectPillarToPillarBeams`, `scenarios.test.ts`, `CalculatorContext.tsx`?**
-  _High betweenness centrality (0.131) - this node is a cross-community bridge._
+  _High betweenness centrality (0.148) - this node is a cross-community bridge._
 - **Are the 42 inferred relationships involving `calculateProject()` (e.g. with `3. Relevant Files and Functions` and `4. Synchronization (2D vs. Context vs. 3D)`) actually correct?**
   _`calculateProject()` has 42 INFERRED edges - model-reasoned connections that need verification._
 - **Should `FoundationDesignParams` be split into smaller, more focused modules?**
   _Cohesion score 0.08045977011494253 - nodes in this community are weakly interconnected._
-- **Why does `calculateDynamicPillarFooting()` connect `detectPillarToPillarBeams` to `8. Limitations & Unverified Engineering Relationships`, `3. Verification of Requirements`, `calculateProject`, `brickCalculator.ts`, `3. Subsystem Architectural Relationships`, `foundationLayers.ts`, `BRICK FACTORY — FINAL AUDIT REPORT: INDEPENDENT VERIFICATION & DISCREPANCY RECONCILIATION`, `Final Graph Report — Brick Factory Architecture`, `2. Milestone-by-Milestone Architectural Changes`, `VisualEstimator3D.tsx`, `BuildingEditor.tsx`?**
-  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Why does `splitWallByPillars()` connect `VisualEstimator3D.tsx` to `Full Building Construction Calculation & Structural Engineering Manual`, `calculateProject`, `brickCalculator.ts`, `4. Deep Audit of the 16 Pre-existing Legacy Test Failures`, `detectPillarToPillarBeams`, `3. Comprehensive Module Breakdown`, `BuildingEditor.tsx`?**
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `BuildingEditor()` (e.g. with `4. Architecture Coverage & Boundary Analysis` and `6. Verification Summary Table`) actually correct?**
   _`BuildingEditor()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `integration.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.11822660098522167 - nodes in this community are weakly interconnected._
-- **Why does `splitWallByPillars()` connect `VisualEstimator3D.tsx` to `Full Building Construction Calculation & Structural Engineering Manual`, `calculateProject`, `brickCalculator.ts`, `4. Deep Audit of the 16 Pre-existing Legacy Test Failures`, `detectPillarToPillarBeams`, `3. Comprehensive Module Breakdown`, `BuildingEditor.tsx`?**
-  _High betweenness centrality (0.063) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `integration.ts`, `memberDefaults.ts`, `package.json`, `VisualEstimator3D.tsx`, `CalculatorContext.tsx`, `concreteMix.ts`, `BuildingAssembly3D.tsx`, `BuildingModel`, `BuildingEditor.tsx`, `BeamSolid.tsx`, `BuildOne (Brick Factory): Technical Documentation`, `columnGeometry.ts`, `framer-motion`, `Floor`, `three`, `FoundationBasement3D.tsx`, `ScrollStoryScene.tsx`, `FoundationReport.tsx`, `BuildingConfig`, `CalculatorContext.tsx`?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._

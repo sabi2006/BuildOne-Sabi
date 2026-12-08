@@ -57,7 +57,8 @@ describe('Detailed design is opt-in and isolated', () => {
   });
 
   it('existing structural summary and superstructure BOQ are identical with and without the detailed design', () => {
-    const plain = calculateProject(makeProject());
+    // same column load source in both: the 1st ring beam's tie force follows the column loads
+    const plain = calculateProject(makeProject({ foundationDetails: { columnLoadSource: 'tributary' } as any }));
     const withDesign = calculateProject(makeProject({ foundationDetails: { selectionMode: 'manual', columnLoadSource: 'tributary' } as any }));
     expect(withDesign.foundationBasementDesign).toBeDefined();
     // the summary echoes the input config (which now contains foundationDetails); everything calculated must match

@@ -43,7 +43,8 @@ describe('BOQ of a plain configuration (designed foundation with defaults, no ba
 });
 
 describe('Detailed foundation replaces the legacy foundation quantities (no basement)', () => {
-  const plain = run();
+  // same column load source: the 1st ring beam's tie force follows the column loads, so the beam steel is then identical in both runs
+  const plain = run({ foundationDetails: { columnLoadSource: 'tributary' } as any });
   const d = run({ foundationDetails: fd });
   const fb = d.buildingBOQ!.foundationBasement!;
   const design = d.foundationBasementDesign!;

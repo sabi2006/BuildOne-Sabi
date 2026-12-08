@@ -10,30 +10,31 @@ import { resolveFoundationDetails } from './types';
  * concrete and steel of the BOQ. Below the 1st beam there is earth / sand: no brickwork. Project: 4 pillars (9 in) at (10,8) (30,8) (30,22) (10,22) ft joined by 9 in walls.
  */
 const FT = 0.3048;
-const wall = (id: string, sx: number, sy: number, ex: number, ey: number, len: number) => ({
-  id, name: id, floorId: 'floor-0', start: { x: sx, y: sy }, end: { x: ex, y: ey },
+const wall = (id: string, sx: number, sy: number, ex: number, ey: number, len: number, fl = 0) => ({
+  id, name: id, floorId: `floor-${fl}`, start: { x: sx, y: sy }, end: { x: ex, y: ey },
   dimensions: { length: len, height: 10, thickness: 9, unit: 'ft', thicknessUnit: 'in' }, openings: [],
 });
 const FOUR: Array<[number, number]> = [[10, 8], [30, 8], [30, 22], [10, 22]];
-const project = (cfg: Partial<BuildingConfig> = {}, pts: Array<[number, number]> = FOUR) => {
+const project = (cfg: Partial<BuildingConfig> = {}, pts: Array<[number, number]> = FOUR, floorsN = 1) => {
   const config: BuildingConfig = {
     ...DEFAULT_BUILDING_CONFIG, floorCount: 1, concreteGrade: 'M25', steelGrade: 'Fe500', allowableSoilBearingPressureKnM2: 200, foundationDepthM: 1.5,
     autoSizeBeamsAndSlabs: true, beamSizingMode: 'auto_span', slabSizingMode: 'auto_occupancy',
     foundationDetails: { selectionMode: 'manual', columnLoadSource: 'tributary', groundwaterDepthM: 8 } as any, ...cfg,
   };
-  const pillars = pts.map(([x, y], i) => ({ id: `c${i + 1}`, name: `C${i + 1}`, x, y, position: { x, y }, floorId: 'floor-0', width: 9, depth: 9, height: 10, count: 1, unit: 'in', heightUnit: 'ft' }));
-  const floor = {
-    id: 'floor-0', level: 0, name: 'GF', height: 10, unit: 'ft', slab: { ...DEFAULT_RCC_SLAB, enabled: true }, ringBeam: { ...DEFAULT_RCC_RING_BEAM, enabled: true },
-    externalWalls: [wall('w1', 10, 8, 30, 8, 20), wall('w2', 30, 8, 30, 22, 14), wall('w3', 30, 22, 10, 22, 20), wall('w4', 10, 22, 10, 8, 14)],
-    internalWalls: [], pillars,
-  };
+  const mkPillars = (fl: number) => pts.map(([x, y], i) => ({ id: `c${i + 1}${fl ? `-f${fl}` : ''}`, name: `C${i + 1}`, x, y, position: { x, y }, floorId: `floor-${fl}`, width: 9, depth: 9, height: 10, count: 1, unit: 'in', heightUnit: 'ft' }));
+  const floors = Array.from({ length: floorsN }, (_, fl) => ({
+    id: `floor-${fl}`, level: fl, name: fl === 0 ? 'GF' : `F${fl}`, height: 10, unit: 'ft', slab: { ...DEFAULT_RCC_SLAB, enabled: true }, ringBeam: { ...DEFAULT_RCC_RING_BEAM, enabled: true },
+    externalWalls: [wall('w1', 10, 8, 30, 8, 20, fl), wall('w2', 30, 8, 30, 22, 14, fl), wall('w3', 30, 22, 10, 22, 20, fl), wall('w4', 10, 22, 10, 8, 14, fl)],
+    internalWalls: [], pillars: mkPillars(fl),
+  }));
+  const pillars = floors.flatMap(f => f.pillars);
   return {
     walls: [], pillars,
-    buildingModel: { buildingConfig: config, buildingLength: 40, buildingWidth: 30, buildingUnit: 'ft', floors: [floor], pillars, roofSlab: { ...DEFAULT_RCC_SLAB, enabled: true } } as any,
+    buildingModel: { buildingConfig: config, buildingLength: 40, buildingWidth: 30, buildingUnit: 'ft', floors, pillars, roofSlab: { ...DEFAULT_RCC_SLAB, enabled: true } } as any,
   } as any;
 };
 /** calculateProject fills the model it is given; the result carries it for the helpers below */
-const proj = (cfg: Partial<BuildingConfig> = {}, pts?: Array<[number, number]>) => { const p = project(cfg, pts); const r: any = calculateProject(p); r.buildingModel = p.buildingModel; return r; };
+const proj = (cfg: Partial<BuildingConfig> = {}, pts?: Array<[number, number]>, floorsN = 1) => { const p = project(cfg, pts, floorsN); const r: any = calculateProject(p); r.buildingModel = p.buildingModel; return r; };
 const bricks = (r: any) => r.buildingBOQ.products.find((p: any) => p.id === 'bricks').quantity as number;
 const prod = (r: any, id: string) => r.buildingBOQ.products.find((p: any) => p.id === id);
 
@@ -205,6 +206,27 @@ describe('sand filling between the 1st ring beam (G.L.) and the plinth beam leve
     const fq = f.buildingBOQ!.foundationBasement!.quantities;
     const mix = bud.mixPlaces.find(m => m.place === 'Sand filling of the plinth')!;
     expect(mix.volumeM3).toBeCloseTo(fq.plinthFillM3, 1); // the compacted volume is recovered with the same factor
+  });
+});
+
+describe('1st ring beam follows the floors (tie force from the column loads)', () => {
+  const beam = (floors: number, extra: any = {}) => { const r = proj({ floorCount: floors, ...extra }, undefined, floors); return computePlinthMasonry(r.buildingModel, r.foundationBasementDesign)!.beam!; };
+  const maxCol = (floors: number) => Math.max(...proj({ floorCount: floors }, undefined, floors).foundationBasementDesign.loadPath.columns.map((c: any) => c.factoredKn));
+  it('tie force = 5 % of the larger factored ground column load, taken from the load path of the design', () => {
+    const b = beam(3);
+    expect(b.tieForceKn).toBeCloseTo(0.05 * maxCol(3), 6);
+    expect(b.astTieMm2).toBe(Math.round((b.tieForceKn * 1000) / (0.87 * 500)));
+  });
+  it('more floors -> larger column loads -> larger tie force and tie steel', () => {
+    const f1 = beam(1), f3 = beam(3), f6 = beam(6);
+    expect(f3.tieForceKn).toBeGreaterThan(f1.tieForceKn);
+    expect(f6.tieForceKn).toBeGreaterThan(f3.tieForceKn);
+    expect(f6.astTieMm2).toBeGreaterThan(f1.astTieMm2);
+  });
+  it('the entered tie force percentage is used', () => {
+    const b = beam(3, { plinthMasonry: { firstBeam: { tieForcePct: 10 } } });
+    expect(b.tieForcePct).toBe(10);
+    expect(b.tieForceKn).toBeCloseTo(0.10 * maxCol(3), 6);
   });
 });
 

@@ -544,8 +544,11 @@ export function FoundationBasementPanel({ config, onChange, design }: Props) {
               hint="Blank = wall thickness" onChange={(v) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, widthMm: v } })} />
             <NumField label="1st Beam Depth" unit="mm" step={5} min={100} value={fw.userBeamDepthMm}
               hint="Blank = automatic" onChange={(v) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, depthMm: v } })} />
+            <NumField label="1st Beam Tie Force" unit="% of column load" step={0.5} min={0} value={fw.userTieForcePct}
+              hint="Axial tie force = this % of the larger factored column load (it grows with the floors above). Blank = 5 % (a practice value, not a code clause): enter the % of your design criteria."
+              onChange={(v) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, tieForcePct: v } })} />
             <div className="sm:col-span-2 text-[11px] text-slate-500">
-              The 1st RCC ring beam is designed to IS 456 for its own weight and the raised wall on it (flexure, shear, span / depth). Leave its size blank for the automatic size: width = wall thickness,
+              The 1st RCC ring beam is designed to IS 456 for its own weight and the raised wall on it (flexure, shear, span / depth) plus a tie force taken from the column loads, so the steel (and the depth when the bars do not fit) grows with the number of floors. Leave its size blank for the automatic size: width = wall thickness,
               depth from span / 20 and the flexure limit. A size you enter is used as given and checked.
             </div>
           </div>

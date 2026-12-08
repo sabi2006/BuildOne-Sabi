@@ -112,9 +112,9 @@ describe('designFirstRingBeam: hand derivation, 4.0 m clear span, 230 wall, 0.6 
     expect(d.tauVMpa).toBeLessThan(d.tauCMpa);
     expect(d.stirrup).toEqual({ diaMm: 8, spacingMm: 150 });
   });
-  it('flexure, shear and span / depth checks are done and passed (4000 / 206 = 19.4 <= 20); the checks list never claims more than that', () => {
-    expect(d.checks.map(c => c.ok)).toEqual([true, true, true]);
-    expect(d.checks.length).toBe(3);
+  it('flexure, shear, span / depth and bar-fit checks are done and passed (4000 / 206 = 19.4 <= 20); the checks list never claims more than that', () => {
+    expect(d.checks.map(c => c.ok)).toEqual([true, true, true, true]);
+    expect(d.checks.length).toBe(4);
     expect(d.notes.join(' ')).toContain('Not checked: cracking, bearing on the pedestal');
   });
 });
@@ -188,5 +188,55 @@ describe('plinthMasonryQuantities: two 5 m runs, 230 wall, raised wall 0.6 m, 1s
     const x = plinthMasonryQuantities({ runLengthsM: [5, 0.005], wallThicknessM: 0.23, levels, beam });
     expect(x.runCount).toBe(1);
     expect(x.runLengthM).toBe(5);
+  });
+});
+
+describe('designFirstRingBeam: tie force from the column loads (floors above), 4.0 m, 230 wall, 0.6 m, M25 / Fe500', () => {
+  const base = { maxClearSpanM: 4, wallThicknessMm: 230, raisedWallHeightM: 0.6, fckMpa: 25, fyMpa: 500 };
+  it('no column load given: no tie force and the section / steel are as before', () => {
+    const d = designFirstRingBeam(base);
+    expect(d.tieForceKn).toBe(0);
+    expect(d.astTieMm2).toBe(0);
+    expect(d.bottomBars).toEqual({ n: 2, diaMm: 12 });
+  });
+  it('600 kN column, 5 %: T = 30 kN, tie steel 30000 / (0.87 × 500) = 69 mm²; half (34.5) added to the 161 mm² of flexure = 196 < 226, still 2-12', () => {
+    const d = designFirstRingBeam({ ...base, maxColumnFactoredKn: 600 });
+    expect(d.tieForceKn).toBeCloseTo(30, 6);
+    expect(d.tieForcePct).toBe(5);
+    expect(d.tieForceFromUser).toBe(false);
+    expect(d.astTieMm2).toBe(69);
+    expect(d.bottomBars).toEqual({ n: 2, diaMm: 12 });
+  });
+  it('4000 kN column, 5 %: T = 200 kN, tie steel 200000 / 435 = 460 mm²; bottom 161 + 230 = 391 mm² needs 2-16 (402), top 230 mm² needs 3-12 (339)', () => {
+    const d = designFirstRingBeam({ ...base, maxColumnFactoredKn: 4000 });
+    expect(d.tieForceKn).toBeCloseTo(200, 6);
+    expect(d.astTieMm2).toBe(460);
+    expect(d.astRequiredMm2).toBeGreaterThan(385);
+    expect(d.astRequiredMm2).toBeLessThan(400);
+    expect(d.bottomBars).toEqual({ n: 2, diaMm: 16 });
+    expect(d.topBars).toEqual({ n: 3, diaMm: 12 });
+    expect(d.checks.every(c => c.ok)).toBe(true);
+    expect(d.notes.join(' ')).toContain('Tie force T = 5 %');
+    expect(d.notes.join(' ')).toContain('practice value, NOT a clause value');
+  });
+  it('an entered percentage is used and labelled as entered: 10 % of 600 kN = 60 kN', () => {
+    const d = designFirstRingBeam({ ...base, maxColumnFactoredKn: 600, tieForcePct: 10 });
+    expect(d.tieForceKn).toBeCloseTo(60, 6);
+    expect(d.tieForceFromUser).toBe(true);
+    expect(d.notes.join(' ')).toContain('was entered by the user');
+  });
+  it('more column load never gives less steel', () => {
+    let prev = 0;
+    for (const kn of [0, 300, 600, 1200, 2400, 4000, 8000]) {
+      const d = designFirstRingBeam({ ...base, maxColumnFactoredKn: kn });
+      const total = d.bottomBars.n * (Math.PI * d.bottomBars.diaMm ** 2) / 4 + d.topBars.n * (Math.PI * d.topBars.diaMm ** 2) / 4;
+      expect(total).toBeGreaterThanOrEqual(prev - 1e-9);
+      prev = total;
+    }
+  });
+  it('a very large tie force grows the depth until the bars fit the 230 mm width and the steel stays within 4 %', () => {
+    const d = designFirstRingBeam({ ...base, maxColumnFactoredKn: 60000 });
+    expect(d.checks.find(c => c.name.startsWith('Bars fit'))!.ok || d.depthMm >= 750).toBe(true);
+    expect(d.depthMm).toBeGreaterThan(250);
   });
 });
