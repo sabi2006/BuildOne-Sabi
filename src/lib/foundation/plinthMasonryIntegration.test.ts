@@ -87,6 +87,39 @@ describe('computePlinthMasonry', () => {
   });
 });
 
+describe('wall and 1st beam on / off', () => {
+  const auto = proj();
+  const bAuto = computePlinthMasonry(auto.buildingModel as any, auto.foundationBasementDesign)!;
+  it('wall off: no wall boxes / bricks / volume, the beam stays and carries only its own weight', () => {
+    const w = proj({ plinthMasonry: { wallEnabled: false } });
+    const pm = computePlinthMasonry(w.buildingModel as any, w.foundationBasementDesign)!;
+    expect(pm.levels.raisedWall).toBeUndefined();
+    expect(pm.quantities.raisedWallM3).toBe(0);
+    expect(pm.beam!.wallLoadKnM).toBe(0);
+    expect(pm.beam!.muKnM).toBeLessThan(bAuto.beam!.muKnM);
+    expect(bricks(w)).toBeLessThan(bricks(auto));
+    expect(w.floorMasonryEstimates!.some(f => f.floorId === 'plinth-brickwork')).toBe(false);
+    expect(prod(w, 'concrete').sourceBreakdown.beams).toBeGreaterThan(0);
+    expect(w.buildingBOQ!.assumptions.join(' ')).toContain('raised wall switched off');
+  });
+  it('beam off: the wall stays, no beam concrete / steel', () => {
+    const b = proj({ plinthMasonry: { firstBeam: { enabled: false } } });
+    const pm = computePlinthMasonry(b.buildingModel as any, b.foundationBasementDesign)!;
+    expect(pm.levels.firstBeam).toBeUndefined();
+    expect(pm.beam).toBeUndefined();
+    expect(pm.quantities.raisedWallM3).toBeCloseTo(bAuto.quantities.raisedWallM3, 6);
+  });
+  it('both off: nothing at all, same bricks as the master off', () => {
+    const o = proj({ plinthMasonry: { wallEnabled: false, firstBeam: { enabled: false } } });
+    expect(computePlinthMasonry(o.buildingModel as any, o.foundationBasementDesign)).toBeUndefined();
+    expect(bricks(o)).toBe(bricks(proj({ plinthMasonry: { enabled: false } })));
+  });
+  it('an entered height does not change the plinth height while the wall is off', () => {
+    const w = proj({ plinthMasonry: { wallEnabled: false, heightMm: 900 } });
+    expect(w.foundationBasementDesign!.summary.plinthHeightM).toBeCloseTo(0.45, 4);
+  });
+});
+
 describe('raised wall height from the Structural Config', () => {
   const FT2 = 0.3048;
   const h = proj({ plinthMasonry: { heightMm: 600 } });

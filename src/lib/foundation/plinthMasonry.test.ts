@@ -10,7 +10,7 @@ import {
 describe('resolvePlinthMasonry', () => {
   it('defaults: on, 230 mm wall, 1st beam on with an automatic size', () => {
     const s = resolvePlinthMasonry();
-    expect(s).toEqual({ enabled: true, thicknessM: 0.23, firstBeamEnabled: true, userBeamWidthMm: undefined, userBeamDepthMm: undefined });
+    expect(s).toEqual({ enabled: true, wallEnabled: true, thicknessM: 0.23, firstBeamEnabled: true, userBeamWidthMm: undefined, userBeamDepthMm: undefined });
   });
   it('takes the entered values; a nonsense thickness or size falls back to automatic', () => {
     const s = resolvePlinthMasonry({ enabled: false, thicknessMm: 115, firstBeam: { enabled: false, widthMm: 200, depthMm: 300 } });
@@ -19,6 +19,20 @@ describe('resolvePlinthMasonry', () => {
     expect(bad.thicknessM).toBe(0.23);
     expect(bad.userBeamWidthMm).toBeUndefined();
     expect(bad.userBeamDepthMm).toBeUndefined();
+  });
+});
+
+describe('separate on / off switches', () => {
+  it('the wall and the 1st beam switch independently; the section is off only when both are off', () => {
+    expect(resolvePlinthMasonry({ wallEnabled: false })).toMatchObject({ enabled: true, wallEnabled: false, firstBeamEnabled: true });
+    expect(resolvePlinthMasonry({ firstBeam: { enabled: false } })).toMatchObject({ enabled: true, wallEnabled: true, firstBeamEnabled: false });
+    expect(resolvePlinthMasonry({ wallEnabled: false, firstBeam: { enabled: false } }).enabled).toBe(false);
+  });
+  it('the old master switch (saved projects) turns both off', () => {
+    expect(resolvePlinthMasonry({ enabled: false })).toMatchObject({ enabled: false, wallEnabled: false, firstBeamEnabled: false });
+  });
+  it('an entered height is ignored while the wall is off', () => {
+    expect(resolvePlinthMasonry({ wallEnabled: false, heightMm: 600 }).userHeightM).toBeUndefined();
   });
 });
 

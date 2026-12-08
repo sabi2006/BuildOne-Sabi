@@ -14,8 +14,10 @@
 
 /** Structural Config inputs (all optional: blank = automatic) */
 export interface PlinthMasonryConfig {
-  /** Master switch of the raised brick wall and the 1st ring beam. Default on. */
+  /** Master switch (false = both off; kept for saved projects). Default on. */
   enabled?: boolean;
+  /** Raised brick wall on its own switch. Default on. */
+  wallEnabled?: boolean;
   /** Raised wall thickness, mm (default 230 = 9 in) */
   thicknessMm?: number;
   /**
@@ -30,7 +32,9 @@ export interface PlinthMasonryConfig {
 export const RAISED_WALL_DEFAULT_MM = 230;
 
 export interface PlinthMasonrySpec {
+  /** at least one of the raised wall and the 1st ring beam is on */
   enabled: boolean;
+  wallEnabled: boolean;
   thicknessM: number;
   /** Entered raised wall height, m (undefined = automatic from the plinth height) */
   userHeightM?: number;
@@ -42,11 +46,15 @@ export interface PlinthMasonrySpec {
 export function resolvePlinthMasonry(c?: PlinthMasonryConfig): PlinthMasonrySpec {
   const t = c?.thicknessMm && c.thicknessMm >= 100 ? c.thicknessMm : RAISED_WALL_DEFAULT_MM;
   const w = c?.firstBeam?.widthMm, d = c?.firstBeam?.depthMm;
+  const master = c?.enabled !== false;
+  const wallEnabled = master && c?.wallEnabled !== false;
+  const firstBeamEnabled = master && c?.firstBeam?.enabled !== false;
   return {
-    enabled: c?.enabled !== false,
+    enabled: wallEnabled || firstBeamEnabled,
+    wallEnabled,
     thicknessM: t / 1000,
-    userHeightM: c?.heightMm && c.heightMm >= 50 ? c.heightMm / 1000 : undefined,
-    firstBeamEnabled: c?.firstBeam?.enabled !== false,
+    userHeightM: wallEnabled && c?.heightMm && c.heightMm >= 50 ? c.heightMm / 1000 : undefined,
+    firstBeamEnabled,
     userBeamWidthMm: w && w > 0 ? w : undefined,
     userBeamDepthMm: d && d > 0 ? d : undefined,
   };

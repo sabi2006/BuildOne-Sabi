@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "src/lib/brickCalculator.ts": {
-    "mtime": 1796546177.2414713,
-    "seen": 1796546189.199819,
-    "ast_hash": "b5d252337cd070ff8117ccd2a3430b2e",
+    "mtime": 1796700972.077273,
+    "seen": 1796701001.1701095,
+    "ast_hash": "f9b9b65f82e37acfc82a4707a6ff0129",
     "semantic_hash": ""
   },
   "src/lib/prisma.ts": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "src/components/calculator/FoundationBasementPanel.tsx": {
-    "mtime": 1796546435.1802907,
-    "seen": 1796546477.1126692,
-    "ast_hash": "0c3eedb61eecdbaa7e9c9f3d45a2fa9e",
+    "mtime": 1796700843.4269702,
+    "seen": 1796701001.170072,
+    "ast_hash": "94b8817594186fa38dfec78bced4f9e3",
     "semantic_hash": ""
   },
   "src/lib/foundation/basementDesignService.test.ts": {
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "docs/TECHNICAL_DOCUMENTATION.md": {
-    "mtime": 1796546189.455941,
-    "seen": 1796546477.112877,
-    "ast_hash": "32ac751868ed6282d67c61e03a9cae2e",
+    "mtime": 1796700972.078275,
+    "seen": 1796701001.170251,
+    "ast_hash": "013f678c55bbae31e921c769a16dc4d6",
     "semantic_hash": ""
   },
   "docs/sample-saved-project.json": {
@@ -1092,21 +1092,21 @@
     "semantic_hash": ""
   },
   "src/lib/foundation/plinthMasonry.test.ts": {
-    "mtime": 1796546101.0650718,
-    "seen": 1796546189.1998854,
-    "ast_hash": "3caf45bb1eb655611d0a843b12f3af28",
+    "mtime": 1796700843.427968,
+    "seen": 1796701001.1701694,
+    "ast_hash": "7a05d63cc716e963b20f5271880dc74a",
     "semantic_hash": ""
   },
   "src/lib/foundation/plinthMasonry.ts": {
-    "mtime": 1796546077.5246532,
-    "seen": 1796546189.1998863,
-    "ast_hash": "08bca58caf8d51054e2a851805244a22",
+    "mtime": 1796700821.5146763,
+    "seen": 1796701001.1701705,
+    "ast_hash": "810670db94c9d6ecd28a865c5e5366bb",
     "semantic_hash": ""
   },
   "src/lib/foundation/plinthMasonryIntegration.test.ts": {
-    "mtime": 1796546101.0659678,
-    "seen": 1796546189.1998875,
-    "ast_hash": "6dacecf4e7e6751dbb37ef1ebf2eb439",
+    "mtime": 1796700843.429332,
+    "seen": 1796701001.1701717,
+    "ast_hash": "0c4eb3b171bae0ee2d44490efbd0032a",
     "semantic_hash": ""
   },
   "package-lock.json": {
