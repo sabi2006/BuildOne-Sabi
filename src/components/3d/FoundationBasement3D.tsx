@@ -4,6 +4,8 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import type { BarSpec, BoxSpec, Foundation3DModel } from '@/lib/foundation/geometry3d';
+import type { BrickSpecification, CalculatorSettings, Wall } from '@/lib/brickCalculator';
+import { SharedBrickWall } from './SharedBrickWall';
 
 /**
  * Renders the detailed foundation & basement design (see lib/foundation/geometry3d.ts for the placement
@@ -52,6 +54,9 @@ interface Props {
   finish?: { kind: 'raw' | 'smooth' | 'painted'; colour?: string };
   /** Ground floor (concrete and cement finish): follows the Show Floor Slab switch of the viewer */
   showFloor?: boolean;
+  /** Brick and joints of the project: the raised wall is drawn with real bricks, like the walls above (without them it is a plain box) */
+  brickType?: BrickSpecification;
+  settings?: CalculatorSettings;
 }
 
 /** One draw call for all bars of a kind. */
@@ -116,7 +121,7 @@ function InstancedBars({ bars, color }: { bars: BarSpec[]; color: string }) {
   );
 }
 
-export function FoundationBasement3D({ geometry, showFoundation, showBasement, showRebar, showLabels, showSoilBed = false, soilColor = '#b45309', isConcreteSolid = false, isGhosted = false, finish, showFloor = true }: Props) {
+export function FoundationBasement3D({ geometry, showFoundation, showBasement, showRebar, showLabels, showSoilBed = false, soilColor = '#b45309', isConcreteSolid = false, isGhosted = false, finish, showFloor = true, brickType, settings }: Props) {
   const opacity = isGhosted ? 0.05 : (isConcreteSolid ? 1.0 : 0.35);
   const transparent = !isConcreteSolid;
 
@@ -124,6 +129,19 @@ export function FoundationBasement3D({ geometry, showFoundation, showBasement, s
     () => geometry.boxes.filter(b => (b.kind === 'floor' || b.kind === 'floor_finish') ? showFloor : (b.group === 'foundation' ? showFoundation : showBasement)),
     [geometry.boxes, showFoundation, showBasement, showFloor]
   );
+  // the raised wall as courses of real bricks (same component as the upper walls), one wall per run, standing on the 1st ring beam
+  const brickRuns = useMemo(() => {
+    if (!brickType || !settings) return [];
+    return visibleBoxes.filter(b => b.kind === 'raised_wall').map(b => {
+      const alongX = b.size[0] >= b.size[2];
+      const len = alongX ? b.size[0] : b.size[2], thick = alongX ? b.size[2] : b.size[0];
+      const wall = {
+        id: b.id, name: b.id, floorId: 'raised-wall', start: { x: 0, y: 0 }, end: { x: len, y: 0 },
+        dimensions: { length: len, height: b.size[1], thickness: thick, unit: 'm', thicknessUnit: 'm' }, openings: [],
+      } as unknown as Wall;
+      return { id: b.id, wall, position: [b.center[0], b.center[1] - b.size[1] / 2, b.center[2]] as [number, number, number], rotationY: alongX ? 0 : Math.PI / 2 };
+    });
+  }, [visibleBoxes, brickType, settings]);
   const barsByKind = useMemo(() => {
     const map = new Map<BarSpec['kind'], BarSpec[]>();
     if (!showRebar) return map;
@@ -183,7 +201,10 @@ export function FoundationBasement3D({ geometry, showFoundation, showBasement, s
           ))}
         </group>
       )}
-      {visibleBoxes.map(b => {
+      {!isGhosted && brickRuns.map(r => (
+        <SharedBrickWall key={r.id} wall={r.wall} brickType={brickType!} settings={settings!} position={r.position} rotation={[0, r.rotationY, 0]} infillRecess={false} />
+      ))}
+      {visibleBoxes.filter(b => !(b.kind === 'raised_wall' && brickRuns.length > 0)).map(b => {
         const failed = b.status === 'FAIL';
         const layer = b.kind === 'fill' || b.kind === 'dpc';
         const floorLayer = b.kind === 'floor' || b.kind === 'floor_finish';

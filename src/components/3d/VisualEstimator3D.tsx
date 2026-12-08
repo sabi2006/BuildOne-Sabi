@@ -2534,6 +2534,8 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
                   showRebar={showFootingRebar}
                   finish={model.buildingConfig?.foundationDetails?.finish}
                   showFloor={showFloorSlab}
+                  brickType={brickType}
+                  settings={settings}
                   showLabels={showPillarLabels}
                   isConcreteSolid={isConcreteSolid}
                   isGhosted={isGhosted}

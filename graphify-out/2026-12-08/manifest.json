@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "src/components/calculator/FoundationBasementPanel.tsx": {
-    "mtime": 1796700843.4269702,
-    "seen": 1796701001.170072,
-    "ast_hash": "94b8817594186fa38dfec78bced4f9e3",
+    "mtime": 1796701246.7186534,
+    "seen": 1796701328.6392899,
+    "ast_hash": "c47b6c367841ea201266880d6ce3df0f",
     "semantic_hash": ""
   },
   "src/lib/foundation/basementDesignService.test.ts": {
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "docs/TECHNICAL_DOCUMENTATION.md": {
-    "mtime": 1796700972.078275,
-    "seen": 1796701001.170251,
-    "ast_hash": "013f678c55bbae31e921c769a16dc4d6",
+    "mtime": 1796701317.928586,
+    "seen": 1796701328.639481,
+    "ast_hash": "9f22abb9b1fb36e7f3eb343ff47acdbf",
     "semantic_hash": ""
   },
   "docs/sample-saved-project.json": {
