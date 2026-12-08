@@ -4668,13 +4668,18 @@ export const calculatePlasterEstimate = (
  * Same beams, positions and widths as the 3D view draws at the plinth level: the frame beams between the ground floor pillars with the user's
  * per-beam edits (deleted beams are not counted), the width of each from its edit or the full ring beam width of the floor.
  */
-/** The ground floor pillars of the model (the floor's own list, else the model's list for that floor) */
+/**
+ * The ground floor pillars of the model, chosen exactly as the 3D view chooses the pillars it draws (the model's list first: it carries the sizes
+ * calculated by the structural design, which are the sizes drawn; else the floor's own list), so the beams and walls meet the columns as drawn.
+ */
 function groundFloorPillars(model: BuildingModel): Pillar[] {
   const floor = model.floors?.[0];
   if (!floor) return [];
-  return floor.pillars && floor.pillars.length > 0
-    ? floor.pillars
-    : (model.pillars || []).filter(p => !p.floorId || String(p.floorId) === String(floor.id));
+  if (model.pillars && model.pillars.length > 0) {
+    const gf = model.pillars.filter(p => !p.floorId || String(p.floorId) === String(floor.id) || p.continueToFloors === 'all');
+    if (gf.length > 0) return gf;
+  }
+  return floor.pillars || [];
 }
 
 export function groundFloorBeamAreaM2(model: BuildingModel, lengthM: number, widthM: number): number {

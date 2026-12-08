@@ -64,7 +64,7 @@ describe('runs under every frame beam (pillar to pillar), not only under the wal
     expect(Math.abs(r.x1 - r.x0)).toBeCloseTo(10 * FT - 0.2286, 3);
     expect(r.lengthM).toBeCloseTo(10 * FT - 0.2286, 3);
   });
-  it('3D: a first beam box and a raised wall box under every beam, each as long as the clear run (pillar face to pillar face)', () => {
+  it('3D: a first beam box and a raised wall box under every beam, each as long as the clear run less 2 mm at each pillar face', () => {
     const r = proj({}, SIX);
     const pm = computePlinthMasonry(r.buildingModel as any, r.foundationBasementDesign)!;
     expect(pm.runs.length).toBe(7);
@@ -76,8 +76,8 @@ describe('runs under every frame beam (pillar to pillar), not only under the wal
     expect(fb.length).toBe(7);
     expect(rw.length).toBe(7);
     const lens = fb.map(b => Math.max(b.size[0], b.size[2])).sort((a, c) => a - c);
-    expect(lens.slice(0, 4).every(l => Math.abs(l - (10 * FT - 0.2286)) < 1e-3)).toBe(true);
-    expect(lens.slice(4).every(l => Math.abs(l - (14 * FT - 0.2286)) < 1e-3)).toBe(true);
+    expect(lens.slice(0, 4).every(l => Math.abs(l - (10 * FT - 0.2286 - 0.004)) < 1e-4)).toBe(true);
+    expect(lens.slice(4).every(l => Math.abs(l - (14 * FT - 0.2286 - 0.004)) < 1e-4)).toBe(true);
     // none of them reaches into a pillar: each box ends at least at a pillar face (9 in pillars at the beam ends)
     const xs = [10, 20, 30].map(v => v * FT);
     for (const b of rw.filter(b => b.size[0] > b.size[2])) {

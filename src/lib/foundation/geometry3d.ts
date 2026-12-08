@@ -372,9 +372,11 @@ export function buildFoundation3DModel(args: Geometry3DArgs): Foundation3DModel 
       const dx = Math.abs(run.x1 - run.x0), dz = Math.abs(run.z1 - run.z0);
       const horizontal = dx >= dz && dz < 0.01 && dx > 0.05, vertical = dz > dx && dx < 0.01 && dz > 0.05;
       if (!horizontal && !vertical) continue;
+      // 2 mm clear at each pillar face: the end faces touch the pillar visually, but never share its plane or run into it (no flicker)
+      const e = 0.002;
       const rect = (half: number) => horizontal
-        ? { x0: Math.min(run.x0, run.x1), x1: Math.max(run.x0, run.x1), z0: run.z0 - half, z1: run.z0 + half }
-        : { x0: run.x0 - half, x1: run.x0 + half, z0: Math.min(run.z0, run.z1), z1: Math.max(run.z0, run.z1) };
+        ? { x0: Math.min(run.x0, run.x1) + e, x1: Math.max(run.x0, run.x1) - e, z0: run.z0 - half, z1: run.z0 + half }
+        : { x0: run.x0 - half, x1: run.x0 + half, z0: Math.min(run.z0, run.z1) + e, z1: Math.max(run.z0, run.z1) - e };
       const wr = rect(pm.wallThicknessM / 2);
       const n = k++;
       const lv = pm.levels;
