@@ -37,6 +37,8 @@ const BAR_COLOR: Record<BarSpec['kind'], string> = {
   wall_vertical: '#22d3ee',
   wall_horizontal: '#67e8f9',
   slab: '#00f0ff',
+  beam_main: '#22d3ee',
+  beam_stirrup: '#f59e0b',
 };
 
 interface Props {

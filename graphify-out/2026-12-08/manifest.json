@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "src/lib/brickCalculator.ts": {
-    "mtime": 1796705948.9320712,
-    "seen": 1796706045.1675417,
-    "ast_hash": "fbaaae2e5f9a37c05a0e8618f3197a3e",
+    "mtime": 1796706389.2585816,
+    "seen": 1796706440.9956667,
+    "ast_hash": "162b68670d89f442a6e93921f6a63b69",
     "semantic_hash": ""
   },
   "src/lib/prisma.ts": {
@@ -1104,9 +1104,9 @@
     "semantic_hash": ""
   },
   "src/lib/foundation/plinthMasonryIntegration.test.ts": {
-    "mtime": 1796705973.5285318,
-    "seen": 1796706045.1676776,
-    "ast_hash": "91dbfaddf82ecec353aaac0a5644bccf",
+    "mtime": 1796706425.6773317,
+    "seen": 1796706440.9957678,
+    "ast_hash": "ff2a9c1656d61f5d16cd25429a54b477",
     "semantic_hash": ""
   },
   "package-lock.json": {

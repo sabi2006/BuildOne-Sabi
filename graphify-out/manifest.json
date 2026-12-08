@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "src/components/3d/VisualEstimator3D.tsx": {
-    "mtime": 1796705451.9474294,
-    "seen": 1796705521.1517246,
-    "ast_hash": "a5a5febc8aacc67de577fc0499e30212",
+    "mtime": 1796707714.2418344,
+    "seen": 1796708123.2295358,
+    "ast_hash": "3a2752f7444278b4c5f9f8b87a3d2c73",
     "semantic_hash": ""
   },
   "src/components/calculator/AIAnalysisResults.tsx": {
@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "src/components/3d/FoundationBasement3D.tsx": {
-    "mtime": 1796702113.0060282,
-    "seen": 1796702185.314145,
-    "ast_hash": "4423d5e4a1f756853b667e53d488c3ea",
+    "mtime": 1796707714.2397027,
+    "seen": 1796708123.2295299,
+    "ast_hash": "21d176ad15766eb532ac413ab48c494e",
     "semantic_hash": ""
   },
   "src/components/calculator/FoundationBasementPanel.tsx": {
@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "src/lib/foundation/geometry3d.ts": {
-    "mtime": 1796705948.9330564,
-    "seen": 1796706045.1676507,
-    "ast_hash": "36bc32224d4b43905e1e5d4695aaf761",
+    "mtime": 1796707740.1677966,
+    "seen": 1796708123.2296338,
+    "ast_hash": "cac87aee3c81be422158be8d5cf02ebd",
     "semantic_hash": ""
   },
   "src/lib/foundation/integration.test.ts": {
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "docs/TECHNICAL_DOCUMENTATION.md": {
-    "mtime": 1796705451.951128,
-    "seen": 1796705521.1519122,
-    "ast_hash": "1af652c1dac56c79699bc87a69bb04b5",
+    "mtime": 1796708103.8466904,
+    "seen": 1796708123.229728,
+    "ast_hash": "db4a0b07069a2e03e1b5b05283c059f2",
     "semantic_hash": ""
   },
   "docs/sample-saved-project.json": {
@@ -1104,9 +1104,9 @@
     "semantic_hash": ""
   },
   "src/lib/foundation/plinthMasonryIntegration.test.ts": {
-    "mtime": 1796706425.6773317,
-    "seen": 1796706440.9957678,
-    "ast_hash": "ff2a9c1656d61f5d16cd25429a54b477",
+    "mtime": 1796707740.1687942,
+    "seen": 1796708123.2296467,
+    "ast_hash": "93d248bb1b0a7f1889215606a708262f",
     "semantic_hash": ""
   },
   "package-lock.json": {

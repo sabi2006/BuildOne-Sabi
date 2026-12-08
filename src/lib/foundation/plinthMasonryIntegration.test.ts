@@ -149,6 +149,55 @@ describe('computePlinthMasonry', () => {
   });
 });
 
+describe('1st ring beam steel in 3D (reinforcement view)', () => {
+  const r = proj();
+  const pm = computePlinthMasonry(r.buildingModel as any, r.foundationBasementDesign)!;
+  const bm = pm.beam!;
+  const g = buildFoundation3DModel({
+    design: r.foundationBasementDesign!, buildingLengthM: 40 * FT, buildingWidthM: 30 * FT,
+    plinthMasonry: {
+      runs: pm.runs.map(x => ({ x0: x.x0, z0: -x.y0, x1: x.x1, z1: -x.y1 })), wallThicknessM: pm.spec.thicknessM, beamWidthM: bm.widthMm / 1000, levels: pm.levels,
+      beamRebar: { bottom: bm.bottomBars, top: bm.topBars, stirrupDiaMm: bm.stirrup.diaMm, stirrupSpacingMm: bm.stirrup.spacingMm, coverMm: bm.coverMm },
+    },
+  });
+  const main = g.bars.filter(b => b.kind === 'beam_main'), stir = g.bars.filter(b => b.kind === 'beam_stirrup');
+  const beams = g.boxes.filter(b => b.kind === 'first_beam');
+  it('every run has its bottom and top bars: runs × (bottom + top) = 4 × (2 + 2) = 16 for the default project (2-12 bottom, 2-10 top)', () => {
+    expect(bm.bottomBars).toEqual({ n: 2, diaMm: 12 });
+    expect(bm.topBars).toEqual({ n: 2, diaMm: 10 });
+    expect(main.length).toBe(4 * (bm.bottomBars.n + bm.topBars.n));
+  });
+  it('the bottom bars lie at bottom + cover + stirrup + half bar = D - ... (30 + 8 + 6 mm above the beam soffit), the top bars the same below the top', () => {
+    const b0 = beams[0];
+    const bottomY = b0.center[1] - b0.size[1] / 2, topY = b0.center[1] + b0.size[1] / 2;
+    const ys = main.filter(b => b.elementId === 'first-beam-0').map(b => b.from[1]).sort((a, c) => a - c);
+    expect(ys[0]).toBeCloseTo(bottomY + 0.03 + 0.008 + 0.006, 4);
+    expect(ys[1]).toBeCloseTo(bottomY + 0.03 + 0.008 + 0.006, 4);
+    expect(ys[3]).toBeCloseTo(topY - 0.03 - 0.008 - 0.005, 4);
+  });
+  it('stirrups: a closed rectangle (4 bars) every 100 mm along each run: (floor((run - 2 × 30 mm) / spacing) + 1) per run', () => {
+    let expected = 0;
+    for (const b of beams) {
+      const len = Math.max(b.size[0], b.size[2]);
+      expected += Math.floor((len - 0.06) / (bm.stirrup.spacingMm / 1000) + 1e-9) + 1;
+    }
+    expect(stir.length).toBe(expected * 4);
+  });
+  it('all the steel is inside its beam box (cover respected): no bar leaves the concrete', () => {
+    for (const b of [...main, ...stir]) {
+      const box = beams.find(x => x.id === b.elementId)!;
+      const lo = [box.center[0] - box.size[0] / 2, box.center[1] - box.size[1] / 2, box.center[2] - box.size[2] / 2];
+      const hi = [box.center[0] + box.size[0] / 2, box.center[1] + box.size[1] / 2, box.center[2] + box.size[2] / 2];
+      for (const p of [b.from, b.to]) for (let i = 0; i < 3; i++) { expect(p[i]).toBeGreaterThanOrEqual(lo[i] - 1e-6); expect(p[i]).toBeLessThanOrEqual(hi[i] + 1e-6); }
+    }
+  });
+  it('no steel without the design (beam switched off) and none in the geometry when not asked', () => {
+    const none = buildFoundation3DModel({ design: r.foundationBasementDesign!, buildingLengthM: 40 * FT, buildingWidthM: 30 * FT,
+      plinthMasonry: { runs: pm.runs.map(x => ({ x0: x.x0, z0: -x.y0, x1: x.x1, z1: -x.y1 })), wallThicknessM: pm.spec.thicknessM, levels: pm.levels } });
+    expect(none.bars.some(b => b.kind === 'beam_main' || b.kind === 'beam_stirrup')).toBe(false);
+  });
+});
+
 describe('wall and 1st beam on / off', () => {
   const auto = proj();
   const bAuto = computePlinthMasonry(auto.buildingModel as any, auto.foundationBasementDesign)!;

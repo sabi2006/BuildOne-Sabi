@@ -1501,7 +1501,7 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
         // brick foundation wall, 1st ring beam and raised wall (same runs, levels and sizes as the BOQ)
         plinthMasonry: (() => {
           const pm = computePlinthMasonry(model, detailedDesign);
-          return pm ? { runs: pm.runs.map(r => ({ x0: r.x0, z0: -r.y0, x1: r.x1, z1: -r.y1 })), wallThicknessM: pm.spec.thicknessM, beamWidthM: pm.beam ? pm.beam.widthMm / 1000 : undefined, levels: pm.levels } : undefined;
+          return pm ? { runs: pm.runs.map(r => ({ x0: r.x0, z0: -r.y0, x1: r.x1, z1: -r.y1 })), wallThicknessM: pm.spec.thicknessM, beamWidthM: pm.beam ? pm.beam.widthMm / 1000 : undefined, levels: pm.levels, beamRebar: pm.beam ? { bottom: pm.beam.bottomBars, top: pm.beam.topBars, stirrupDiaMm: pm.beam.stirrup.diaMm, stirrupSpacingMm: pm.beam.stirrup.spacingMm, coverMm: pm.beam.coverMm } : undefined } : undefined;
         })(),
       });
     } catch (err) {

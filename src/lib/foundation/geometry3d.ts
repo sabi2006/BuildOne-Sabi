@@ -60,7 +60,7 @@ export interface BoxSpec {
 export interface BarSpec {
   elementId: string;
   group: GeometryGroup;
-  kind: 'mesh' | 'dowel' | 'pedestal_bar' | 'tie' | 'wall_vertical' | 'wall_horizontal' | 'slab';
+  kind: 'mesh' | 'dowel' | 'pedestal_bar' | 'tie' | 'wall_vertical' | 'wall_horizontal' | 'slab' | 'beam_main' | 'beam_stirrup';
   from: [number, number, number];
   to: [number, number, number];
   radiusM: number;
@@ -94,7 +94,9 @@ export interface Geometry3DArgs {
    * 1st RCC ring beam (at ground level, between the pedestals) and the raised brick wall on it under the ground floor walls (see plinthMasonry.ts): the runs between the pillar
    * faces in the scene frame (z = -plan y), the levels and the widths. Axis-aligned runs are drawn.
    */
-  plinthMasonry?: { runs: Array<{ x0: number; z0: number; x1: number; z1: number }>; wallThicknessM: number; beamWidthM?: number; levels: PlinthMasonryLevels };
+  plinthMasonry?: { runs: Array<{ x0: number; z0: number; x1: number; z1: number }>; wallThicknessM: number; beamWidthM?: number; levels: PlinthMasonryLevels;
+    /** Steel of the 1st ring beam (from its IS 456 design): bottom / top bars, stirrups and cover */
+    beamRebar?: { bottom: { n: number; diaMm: number }; top: { n: number; diaMm: number }; stirrupDiaMm: number; stirrupSpacingMm: number; coverMm: number } };
   maxBars?: number;
 }
 
@@ -366,6 +368,7 @@ export function buildFoundation3DModel(args: Geometry3DArgs): Foundation3DModel 
 
   // 1st ring beam (ground level, between the pedestals) and the raised wall on it, up to the plinth beam; below the beam there is earth / sand
   const pm = args.plinthMasonry;
+  const firstBeamRects: Array<{ x0: number; x1: number; z0: number; z1: number; horizontal: boolean; bottomY: number; topY: number; id: string }> = [];
   if (pm && !basementOn) {
     let k = 0;
     for (const run of pm.runs) {
@@ -382,6 +385,7 @@ export function buildFoundation3DModel(args: Geometry3DArgs): Foundation3DModel 
       const lv = pm.levels;
       if (lv.firstBeam) {
         const br = rect((pm.beamWidthM ?? pm.wallThicknessM) / 2);
+        firstBeamRects.push({ ...br, horizontal, bottomY: lv.firstBeam.bottomY, topY: lv.firstBeam.topY, id: `first-beam-${n}` });
         boxes.push(box(`first-beam-${n}`, 'plinth-masonry', 'first_beam', 'foundation', br.x0, br.x1, lv.firstBeam.bottomY, lv.firstBeam.topY, br.z0, br.z1, 'NOT_VERIFIED',
           { label: `1st RCC ring beam ${Math.round((pm.beamWidthM ?? pm.wallThicknessM) * 1000)} × ${Math.round(lv.firstBeam.depthM * 1000)} mm at ground level`, note: 'Spans between the pedestals; designed for its own weight and the raised wall on it (IS 456 flexure, shear, span / depth). Cracking, bearing and development length are not checked.' }));
       }
@@ -650,6 +654,47 @@ export function buildFoundation3DModel(args: Geometry3DArgs): Foundation3DModel 
         }
       }
     }
+  }
+  // 1st ring beam steel: bottom and top bars along the run and the stirrups around the section (drawn inside the cover, from the IS 456 design of the beam).
+  // Own bar budget so it never thins the footing bars; stirrups are drawn at every k-th position when there would be too many (the BBS still counts all).
+  if (pm?.beamRebar && firstBeamRects.length > 0) {
+    const rb = pm.beamRebar;
+    const c = rb.coverMm / 1000, sd = rb.stirrupDiaMm / 1000, sv = Math.max(0.05, rb.stirrupSpacingMm / 1000);
+    const BEAM_BAR_BUDGET = 3500;
+    let used = 0, beamThinned = false;
+    const total = firstBeamRects.reduce((t, r) => t + (r.horizontal ? r.x1 - r.x0 : r.z1 - r.z0), 0);
+    const stirrupsTotal = Math.floor(total / sv) + firstBeamRects.length;
+    const longBars = firstBeamRects.length * (rb.bottom.n + rb.top.n);
+    const k = Math.max(1, Math.ceil((stirrupsTotal * 4 + longBars) / BEAM_BAR_BUDGET));
+    if (k > 1) beamThinned = true;
+    const pushB = (b: BarSpec) => { if (used < BEAM_BAR_BUDGET) { bars.push(b); used++; } else beamThinned = true; };
+    for (const r of firstBeamRects) {
+      const w = r.horizontal ? r.z1 - r.z0 : r.x1 - r.x0;
+      const a0 = (r.horizontal ? r.x0 : r.z0) + c, a1 = (r.horizontal ? r.x1 : r.z1) - c; // along the run
+      const mid = r.horizontal ? (r.z0 + r.z1) / 2 : (r.x0 + r.x1) / 2;                  // across the run
+      const pt = (a: number, across: number, y: number): [number, number, number] => r.horizontal ? [a, y, across] : [across, y, a];
+      const layer = (spec: { n: number; diaMm: number }, y: number) => {
+        const hw = Math.max(0, w / 2 - c - sd - spec.diaMm / 2000);
+        for (let i = 0; i < spec.n; i++) {
+          const off = spec.n === 1 ? 0 : -hw + (2 * hw * i) / (spec.n - 1);
+          pushB({ elementId: r.id, group: 'foundation', kind: 'beam_main', from: pt(a0, mid + off, y), to: pt(a1, mid + off, y), radiusM: Math.max(spec.diaMm / 2000, 0.004) });
+        }
+      };
+      layer(rb.bottom, r.bottomY + c + sd + rb.bottom.diaMm / 2000);
+      layer(rb.top, r.topY - c - sd - rb.top.diaMm / 2000);
+      // stirrups: a closed rectangle in the cross-section every sv (at the centreline of the stirrup bar)
+      const yb = r.bottomY + c + sd / 2, yt = r.topY - c - sd / 2, hw = w / 2 - c - sd / 2;
+      const n = Math.max(1, Math.floor((a1 - a0) / sv) + 1);
+      for (let i = 0; i < n; i += k) {
+        const a = Math.min(a1, a0 + i * sv);
+        const corners: Array<[number, number]> = [[-hw, yb], [hw, yb], [hw, yt], [-hw, yt]];
+        for (let j = 0; j < 4; j++) {
+          const p = corners[j], q = corners[(j + 1) % 4];
+          pushB({ elementId: r.id, group: 'foundation', kind: 'beam_stirrup', from: pt(a, mid + p[0], p[1]), to: pt(a, mid + q[0], q[1]), radiusM: Math.max(sd / 2, 0.003) });
+        }
+      }
+    }
+    if (beamThinned) warnings.push('1st ring beam stirrups are drawn at reduced density in 3D (many runs): the beam steel in the BOQ counts every stirrup.');
   }
   if (thinned) warnings.push(`Reinforcement is drawn at reduced density (more than ${maxBars} bars): the schedule (BBS) still counts every bar.`);
 
