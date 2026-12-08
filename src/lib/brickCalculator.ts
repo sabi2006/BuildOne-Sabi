@@ -4717,28 +4717,37 @@ export function groundFloorBeamRuns(model: BuildingModel): WallRunM[] {
   const pillars = groundFloorPillars(model);
   if (pillars.length === 0) return [];
   const walls = [...(floor.externalWalls || []), ...(floor.internalWalls || [])];
-  const half = (id: string | undefined, alongX: boolean): number => {
-    const p = pillars.find(x => x.id === id);
-    if (!p) return 0.1143; // 9 in pillar when the end is not a pillar (drawn beam)
-    return toMeters(alongX ? p.width : p.depth, p.unit || unit) / 2;
-  };
+  // each column as the 3D view draws it: building-wide column defaults under its own values, then the alignment (effective position)
+  const drawn = new Map<string, { cx: number; cy: number; halfX: number; halfY: number }>();
+  for (const p of pillars) {
+    const q = withColumnDefaults(p, model.buildingConfig?.columnDefaults);
+    if (!q.position) continue;
+    const eff = getEffectivePillarPosition(q, walls, unit);
+    const w = toMeters(q.width, q.unit || 'in');
+    const d = q.shape === 'circular' ? w : toMeters(q.depth, q.unit || 'in');
+    drawn.set(p.id, { cx: toMeters(eff.x, unit), cy: toMeters(eff.y, unit), halfX: w / 2, halfY: d / 2 });
+  }
   const runs: WallRunM[] = [];
   for (const b of getFloorBeams(floor, pillars, walls, unit, { frameOnly: true, defaults: model.buildingConfig?.beamDefaults })) {
     const cx0 = toMeters(b.start.x, unit), cy0 = toMeters(b.start.y, unit), cx1 = toMeters(b.end.x, unit), cy1 = toMeters(b.end.y, unit);
-    const dx = cx1 - cx0, dy = cy1 - cy0;
-    const alongX = Math.abs(dy) < 0.01 && Math.abs(dx) > 0.05;
-    const alongY = Math.abs(dx) < 0.01 && Math.abs(dy) > 0.05;
+    const alongX = Math.abs(cy1 - cy0) < 0.01 && Math.abs(cx1 - cx0) > 0.05;
+    const alongY = Math.abs(cx1 - cx0) < 0.01 && Math.abs(cy1 - cy0) > 0.05;
     if (!alongX && !alongY) continue;
-    const len = Math.hypot(dx, dy);
-    const lengthM = len - half(b.startPillarId, alongX) - half(b.endPillarId, alongX);
+    // along the beam axis: the run starts at the drawn face of the start column and ends at the drawn face of the end column
+    // (the column's own centre and size, which can differ from the beam end point when the column is aligned to a wall face)
+    const a0 = alongX ? cx0 : cy0, a1 = alongX ? cx1 : cy1;
+    const sign = a1 >= a0 ? 1 : -1;
+    const s = drawn.get(b.startPillarId), e = drawn.get(b.endPillarId);
+    const startA = s ? (alongX ? s.cx + sign * s.halfX : s.cy + sign * s.halfY) : a0 + sign * 0.1143;
+    const endA = e ? (alongX ? e.cx - sign * e.halfX : e.cy - sign * e.halfY) : a1 - sign * 0.1143;
+    const lengthM = (endA - startA) * sign;
     if (lengthM <= 0.05) continue;
-    const ux = dx / len, uy = dy / len, h0 = half(b.startPillarId, alongX), h1 = half(b.endPillarId, alongX);
-    runs.push({ x0: cx0 + ux * h0, y0: cy0 + uy * h0, x1: cx1 - ux * h1, y1: cy1 - uy * h1, lengthM });
+    runs.push(alongX ? { x0: startA, y0: cy0, x1: endA, y1: cy1, lengthM } : { x0: cx0, y0: startA, x1: cx1, y1: endA, lengthM });
   }
   return runs;
 }
 
-/** The ground floor walls (external and internal) cut at the pillars: the runs under which the brick foundation wall and the 1st ring beam go */
+/** The ground floor walls (external and internal) cut at the pillars (plan metres). Not used for the 1st beam / raised wall any more (see groundFloorBeamRuns); kept for the wall length reference. */
 export function groundFloorWallRuns(model: BuildingModel): WallRunM[] {
   const floor = model.floors?.[0];
   if (!floor) return [];

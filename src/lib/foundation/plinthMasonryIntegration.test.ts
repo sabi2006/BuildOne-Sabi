@@ -64,6 +64,16 @@ describe('runs under every frame beam (pillar to pillar), not only under the wal
     expect(Math.abs(r.x1 - r.x0)).toBeCloseTo(10 * FT - 0.2286, 3);
     expect(r.lengthM).toBeCloseTo(10 * FT - 0.2286, 3);
   });
+  it('a column shifted by its alignment (custom offset 3 in along x): the run starts at the DRAWN face, 10 ft + 3 in + 4.5 in = 3.2385 m, not at the beam end point', () => {
+    const m: any = project().buildingModel;
+    m.pillars[0] = { ...m.pillars[0], alignment: 'custom_offset', customOffsetX: 3 };
+    const top = groundFloorBeamRuns(m).filter(r => Math.abs(r.y0 - 8 * FT) < 1e-3);
+    const startX = Math.min(...top.map(r => Math.min(r.x0, r.x1)));
+    expect(startX).toBeCloseTo(10 * FT + 0.0762 + 0.1143, 3);
+    // and the clear length follows: the far column is not shifted, so the run is 3.0480 * ... = (30 ft - 9 in / 2) - 3.2385
+    const run = top[0];
+    expect(run.lengthM).toBeCloseTo(30 * FT - 0.1143 - (10 * FT + 0.0762 + 0.1143), 3);
+  });
   it('3D: a first beam box and a raised wall box under every beam, each as long as the clear run less 2 mm at each pillar face', () => {
     const r = proj({}, SIX);
     const pm = computePlinthMasonry(r.buildingModel as any, r.foundationBasementDesign)!;
