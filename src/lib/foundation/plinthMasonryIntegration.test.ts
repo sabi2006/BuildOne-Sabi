@@ -223,6 +223,16 @@ describe('1st ring beam follows the floors (tie force from the column loads)', (
     expect(f6.tieForceKn).toBeGreaterThan(f3.tieForceKn);
     expect(f6.astTieMm2).toBeGreaterThan(f1.astTieMm2);
   });
+  it('load from above = 2 % x total factored column load / total run length, taken from the design; the beam gets deeper with many floors', () => {
+    const r = proj({ floorCount: 6 }, undefined, 6);
+    const pm = computePlinthMasonry(r.buildingModel, r.foundationBasementDesign)!;
+    const tot = r.foundationBasementDesign.loadPath.columns.reduce((t: number, c: any) => t + c.factoredKn, 0);
+    const len = pm.runs.reduce((t, x) => t + x.lengthM, 0);
+    expect(pm.beam!.aboveLoadKnM).toBeCloseTo(0.02 * tot / len, 6);
+    expect(beam(6).depthMm).toBeGreaterThan(beam(1).depthMm);
+    expect(beam(6).aboveLoadKnM).toBeGreaterThan(beam(1).aboveLoadKnM);
+    expect(beam(6).factoredLoadKnM).toBeGreaterThan(beam(1).factoredLoadKnM);
+  });
   it('the entered tie force percentage is used', () => {
     const b = beam(3, { plinthMasonry: { firstBeam: { tieForcePct: 10 } } });
     expect(b.tieForcePct).toBe(10);
@@ -243,18 +253,18 @@ describe('1st ring beam steel in 3D (reinforcement view)', () => {
   });
   const main = g.bars.filter(b => b.kind === 'beam_main'), stir = g.bars.filter(b => b.kind === 'beam_stirrup');
   const beams = g.boxes.filter(b => b.kind === 'first_beam');
-  it('every run has its bottom and top bars: runs × (bottom + top) = 4 × (2 + 2) = 16 for the default project (2-12 bottom, 2-10 top)', () => {
-    expect(bm.bottomBars).toEqual({ n: 2, diaMm: 12 });
-    expect(bm.topBars).toEqual({ n: 2, diaMm: 10 });
+  it('every run has its bottom and top bars: runs × (bottom + top) of the design (the tie force and the load from above add to the 2-12 of the weight alone)', () => {
+    expect(bm.bottomBars.n).toBeGreaterThanOrEqual(2);
+    expect(bm.topBars.n).toBeGreaterThanOrEqual(2);
     expect(main.length).toBe(4 * (bm.bottomBars.n + bm.topBars.n));
   });
   it('the bottom bars lie at bottom + cover + stirrup + half bar = D - ... (30 + 8 + 6 mm above the beam soffit), the top bars the same below the top', () => {
     const b0 = beams[0];
     const bottomY = b0.center[1] - b0.size[1] / 2, topY = b0.center[1] + b0.size[1] / 2;
     const ys = main.filter(b => b.elementId === 'first-beam-0').map(b => b.from[1]).sort((a, c) => a - c);
-    expect(ys[0]).toBeCloseTo(bottomY + 0.03 + 0.008 + 0.006, 4);
-    expect(ys[1]).toBeCloseTo(bottomY + 0.03 + 0.008 + 0.006, 4);
-    expect(ys[3]).toBeCloseTo(topY - 0.03 - 0.008 - 0.005, 4);
+    const nb = bm.bottomBars.n;
+    for (let i = 0; i < nb; i++) expect(ys[i]).toBeCloseTo(bottomY + 0.03 + 0.008 + bm.bottomBars.diaMm / 2000, 3);
+    expect(ys[ys.length - 1]).toBeCloseTo(topY - 0.03 - 0.008 - bm.topBars.diaMm / 2000, 3);
   });
   it('stirrups: a closed rectangle (4 bars) every 100 mm along each run: (floor((run - 2 × 30 mm) / spacing) + 1) per run', () => {
     let expected = 0;

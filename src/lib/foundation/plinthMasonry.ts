@@ -26,7 +26,7 @@ export interface PlinthMasonryConfig {
    */
   heightMm?: number;
   /** 1st RCC ring beam at ground level. Size blank = automatic (IS 456 design). */
-  firstBeam?: { enabled?: boolean; widthMm?: number; depthMm?: number; /** tie force as % of the larger factored column load (blank = 5 %, a practice value) */ tieForcePct?: number };
+  firstBeam?: { enabled?: boolean; widthMm?: number; depthMm?: number; /** tie force as % of the larger factored column load (blank = 5 %, a practice value) */ tieForcePct?: number; /** share of the building load (spread along the beam runs) carried by the 1st beam, % (blank = 2 %, a practice value) */ loadSharePct?: number };
 }
 
 export const RAISED_WALL_DEFAULT_MM = 230;
@@ -43,6 +43,8 @@ export interface PlinthMasonrySpec {
   userBeamDepthMm?: number;
   /** Entered tie force %, undefined = default (5 %) */
   userTieForcePct?: number;
+  /** Entered load share %, undefined = default (2 %) */
+  userLoadSharePct?: number;
 }
 
 export function resolvePlinthMasonry(c?: PlinthMasonryConfig): PlinthMasonrySpec {
@@ -59,6 +61,7 @@ export function resolvePlinthMasonry(c?: PlinthMasonryConfig): PlinthMasonrySpec
     firstBeamEnabled,
     userBeamWidthMm: w && w > 0 ? w : undefined,
     userBeamDepthMm: d && d > 0 ? d : undefined,
+    userLoadSharePct: c?.firstBeam?.loadSharePct !== undefined && c.firstBeam.loadSharePct >= 0 ? c.firstBeam.loadSharePct : undefined,
     userTieForcePct: c?.firstBeam?.tieForcePct !== undefined && c.firstBeam.tieForcePct >= 0 ? c.firstBeam.tieForcePct : undefined,
   };
 }
@@ -122,6 +125,10 @@ export interface FirstBeamDesign {
   astMinMm2: number;
   astProvidedMm2: number;
   /** Tie force from the columns (floors above): T = pct x larger factored column load, and the steel T / 0.87 fy it needs (shared by both faces) */
+  /** Load from the floors above carried by the beam (factored kN/m): share % x total factored column load / total beam run length */
+  aboveLoadKnM: number;
+  aboveSharePct: number;
+  aboveShareFromUser: boolean;
   tieForceKn: number;
   tieForcePct: number;
   tieForceFromUser: boolean;
@@ -152,18 +159,24 @@ export function designFirstRingBeam(a: {
   maxClearSpanM: number; wallThicknessMm: number; raisedWallHeightM: number; fckMpa: number; fyMpa: number; userWidthMm?: number; userDepthMm?: number;
   /** Larger factored load of the ground columns, kN (floors above included); 0 / undefined = no tie force */
   maxColumnFactoredKn?: number; tieForcePct?: number;
+  /** Sum of the factored ground column loads, kN, and the total length of the beam runs, m: the building load spread along the beams (floors above included) */
+  totalColumnFactoredKn?: number; totalRunLengthM?: number; loadSharePct?: number;
 }): FirstBeamDesign {
   const cover = 30, stirrupDia = 8, assumedBarDia = 12;
   const { fckMpa: fck, fyMpa: fy } = a;
   const b = a.userWidthMm ?? a.wallThicknessMm;
   const L = Math.max(0, a.maxClearSpanM);
   const ruMax = (fy <= 415 ? 0.138 : fy <= 500 ? 0.133 : 0.130) * fck;
+  // Load from the floors above: the building load spread as a line load along all beam runs, a share of it taken by the 1st beam (conservative modelling
+  // assumption: in a frame the floors above go through the columns; the share is a practice value, NOT a clause value). Already factored.
+  const sharePct = a.loadSharePct ?? 2;
+  const aboveLoad = (a.totalRunLengthM ?? 0) > 0 ? (sharePct / 100) * Math.max(0, a.totalColumnFactoredKn ?? 0) / a.totalRunLengthM! : 0;
   const wallLoad = UNIT_WEIGHT_BRICK_MASONRY * (a.wallThicknessMm / 1000) * Math.max(0, a.raisedWallHeightM);
 
   const at = (D: number) => {
     const d = Math.max(50, D - cover - stirrupDia - assumedBarDia / 2);
     const self = UNIT_WEIGHT_CONCRETE * (b / 1000) * (D / 1000);
-    const wu = 1.5 * (self + wallLoad);
+    const wu = 1.5 * (self + wallLoad) + aboveLoad;
     const leff = L + d / 1000;
     const mu = (wu * leff * leff) / 8;
     const muLim = (ruMax * b * d * d) / 1e6;
@@ -232,6 +245,7 @@ export function designFirstRingBeam(a: {
     `Designed for its own weight (${s.self.toFixed(2)} kN/m) and the raised brick wall on it (${wallLoad.toFixed(2)} kN/m): factored ${s.wu.toFixed(2)} kN/m on the effective span; moment wu L² / 8 (simply supported, the pedestal restraint is ignored). Unit weights ${UNIT_WEIGHT_CONCRETE} (concrete) and ${UNIT_WEIGHT_BRICK_MASONRY} kN/m³ (brick masonry) are IS 875 Part 1 values, rounded.`,
     'Not checked: cracking, bearing on the pedestal, torsion, the loads above the plinth beam (they go through the plinth beam to the columns) and development length at the supports. Cover 30 mm (IS 456 Table 16, moderate exposure); bars 12 / 16 mm and stirrups 8 mm are practice choices; tau_c follows the frame beam design of the app.',
   ];
+  if (aboveLoad > 0) notes.push(`Load from the floors above: ${sharePct} % x ${(a.totalColumnFactoredKn ?? 0).toFixed(0)} kN (all ground columns, factored) / ${(a.totalRunLengthM ?? 0).toFixed(1)} m of beam = ${aboveLoad.toFixed(2)} kN/m (factored) added to the beam load. A modelling assumption on the safe side (in a frame the floors above go through the columns); the ${sharePct} % ${a.loadSharePct !== undefined ? 'was entered by the user' : 'is a practice value, NOT a clause value'}.`);
   if (tieForce > 0) notes.push(`Tie force T = ${tiePct} % x ${(a.maxColumnFactoredKn ?? 0).toFixed(0)} kN (larger factored column load, floors above included) = ${tieForce.toFixed(1)} kN: tie steel T / 0.87 fy = ${Math.round(astTie)} mm², half added to the bottom and half to the top steel. The ${tiePct} % ${a.tieForcePct !== undefined ? 'was entered by the user' : 'is a practice value, NOT a clause value: enter the percentage of your design criteria'}.`);
   if (a.userWidthMm !== undefined || a.userDepthMm !== undefined) notes.push('A size entered in the Structural Config is used as given and checked; the steel is designed for it.');
   const fails = checks.filter(c => !c.ok);
@@ -239,6 +253,7 @@ export function designFirstRingBeam(a: {
   return {
     widthMm: b, depthMm: D, effectiveDepthMm: Math.round(d), coverMm: cover, maxClearSpanM: L,
     selfWeightKnM: s.self, wallLoadKnM: wallLoad, factoredLoadKnM: s.wu, muKnM: s.mu, muLimKnM: s.muLim, vuKn: vu, tauVMpa: tauV, tauCMpa: tauC,
+    aboveLoadKnM: aboveLoad, aboveSharePct: sharePct, aboveShareFromUser: a.loadSharePct !== undefined,
     tieForceKn: tieForce, tieForcePct: tiePct, tieForceFromUser: a.tieForcePct !== undefined, astTieMm2: Math.round(astTie),
     astRequiredMm2: Math.round(astReq), astMinMm2: Math.round(astMin), astProvidedMm2: Math.round(astProvided),
     bottomBars: bottom, topBars: top, stirrup: { diaMm: stirrupDia, spacingMm: sv },

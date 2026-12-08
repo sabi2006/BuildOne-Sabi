@@ -544,6 +544,9 @@ export function FoundationBasementPanel({ config, onChange, design }: Props) {
               hint="Blank = wall thickness" onChange={(v) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, widthMm: v } })} />
             <NumField label="1st Beam Depth" unit="mm" step={5} min={100} value={fw.userBeamDepthMm}
               hint="Blank = automatic" onChange={(v) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, depthMm: v } })} />
+            <NumField label="1st Beam Load From Floors Above" unit="% of building load" step={1} min={0} value={fw.userLoadSharePct}
+              hint="Share of the building load (all column loads spread along the beams) carried by the 1st beam: this is what makes its size grow with the floors. Blank = 2 % (a practice value, not a code clause)."
+              onChange={(v) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, loadSharePct: v } })} />
             <NumField label="1st Beam Tie Force" unit="% of column load" step={0.5} min={0} value={fw.userTieForcePct}
               hint="Axial tie force = this % of the larger factored column load (it grows with the floors above). Blank = 5 % (a practice value, not a code clause): enter the % of your design criteria."
               onChange={(v) => setFw({ firstBeam: { ...config.plinthMasonry?.firstBeam, tieForcePct: v } })} />

@@ -240,3 +240,41 @@ describe('designFirstRingBeam: tie force from the column loads (floors above), 4
     expect(d.depthMm).toBeGreaterThan(250);
   });
 });
+
+describe('designFirstRingBeam: load from the floors above (size grows with the floors), 4.0 m, 230 wall, 0.6 m, M25 / Fe500', () => {
+  const base = { maxClearSpanM: 4, wallThicknessMm: 230, raisedWallHeightM: 0.6, fckMpa: 25, fyMpa: 500 };
+  it('no building load given: no load from above', () => {
+    const d = designFirstRingBeam(base);
+    expect(d.aboveLoadKnM).toBe(0);
+    expect(d.factoredLoadKnM).toBeCloseTo(6.0893, 3);
+  });
+  it('10000 kN of columns on 40 m of beam, 2 %: 0.02 x 10000 / 40 = 5 kN/m; wu = 6.0893 + 5 = 11.089; Mu = 11.089 x 4.206² / 8 = 24.5 kNm <= 32.45, D stays 250', () => {
+    const d = designFirstRingBeam({ ...base, totalColumnFactoredKn: 10000, totalRunLengthM: 40 });
+    expect(d.aboveLoadKnM).toBeCloseTo(5, 6);
+    expect(d.aboveSharePct).toBe(2);
+    expect(d.aboveShareFromUser).toBe(false);
+    expect(d.factoredLoadKnM).toBeCloseTo(11.0893, 3);
+    expect(d.muKnM).toBeCloseTo(24.52, 1);
+    expect(d.depthMm).toBe(250);
+    expect(d.notes.join(' ')).toContain('NOT a clause value');
+  });
+  it('100000 kN on 40 m, 2 %: 50 kN/m, the depth grows until Mu <= Mu,lim', () => {
+    const d = designFirstRingBeam({ ...base, totalColumnFactoredKn: 100000, totalRunLengthM: 40 });
+    expect(d.depthMm).toBeGreaterThan(250);
+    expect(d.muKnM).toBeLessThanOrEqual(d.muLimKnM);
+    expect(d.checks.every(c => c.ok)).toBe(true);
+  });
+  it('the entered share is used: 4 % doubles the line load (10 kN/m)', () => {
+    const d = designFirstRingBeam({ ...base, totalColumnFactoredKn: 10000, totalRunLengthM: 40, loadSharePct: 4 });
+    expect(d.aboveLoadKnM).toBeCloseTo(10, 6);
+    expect(d.aboveShareFromUser).toBe(true);
+  });
+  it('more building load never gives a shallower beam', () => {
+    let prev = 0;
+    for (const kn of [0, 5000, 20000, 50000, 100000, 200000]) {
+      const d = designFirstRingBeam({ ...base, totalColumnFactoredKn: kn, totalRunLengthM: 40 });
+      expect(d.depthMm).toBeGreaterThanOrEqual(prev);
+      prev = d.depthMm;
+    }
+  });
+});
