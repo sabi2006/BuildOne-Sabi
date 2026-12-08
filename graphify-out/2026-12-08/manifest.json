@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "src/components/3d/VisualEstimator3D.tsx": {
-    "mtime": 1796702113.0080812,
-    "seen": 1796702185.3141518,
-    "ast_hash": "a5a5febc8aacc67de577fc0499e30212",
+    "mtime": 1796703655.5176253,
+    "seen": 1796703807.0858305,
+    "ast_hash": "26be890ce395c00940bdd0568e6346a3",
     "semantic_hash": ""
   },
   "src/components/calculator/AIAnalysisResults.tsx": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "src/lib/brickCalculator.ts": {
-    "mtime": 1796700972.077273,
-    "seen": 1796701001.1701095,
-    "ast_hash": "f9b9b65f82e37acfc82a4707a6ff0129",
+    "mtime": 1796703688.2415364,
+    "seen": 1796703807.08588,
+    "ast_hash": "35f93628a482762df29214ffa9717792",
     "semantic_hash": ""
   },
   "src/lib/prisma.ts": {
@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "src/lib/foundation/boq.test.ts": {
-    "mtime": 1796445645.1467452,
-    "seen": 1796448715.751742,
-    "ast_hash": "243fc0906fd659d3742a4a734aa50ccd",
+    "mtime": 1796703688.2406387,
+    "seen": 1796703807.0859103,
+    "ast_hash": "5915bd43a17bde7629f137f300e8f218",
     "semantic_hash": ""
   },
   "src/lib/foundation/boq.ts": {
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "docs/TECHNICAL_DOCUMENTATION.md": {
-    "mtime": 1796701317.928586,
-    "seen": 1796701328.639481,
-    "ast_hash": "9f22abb9b1fb36e7f3eb343ff47acdbf",
+    "mtime": 1796703794.2567675,
+    "seen": 1796703807.0860252,
+    "ast_hash": "5c142e77da8a6c05117310e6fd1d1ca5",
     "semantic_hash": ""
   },
   "docs/sample-saved-project.json": {
@@ -1104,9 +1104,9 @@
     "semantic_hash": ""
   },
   "src/lib/foundation/plinthMasonryIntegration.test.ts": {
-    "mtime": 1796700843.429332,
-    "seen": 1796701001.1701717,
-    "ast_hash": "0c4eb3b171bae0ee2d44490efbd0032a",
+    "mtime": 1796703740.8847444,
+    "seen": 1796703807.0859444,
+    "ast_hash": "d94beb733f977867c5cdbfc7dfb419d2",
     "semantic_hash": ""
   },
   "package-lock.json": {

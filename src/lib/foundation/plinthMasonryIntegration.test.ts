@@ -59,25 +59,31 @@ describe('runs under every frame beam (pillar to pillar), not only under the wal
     expect(b.reduce((t, r) => t + r.lengthM, 0)).toBeCloseTo(4 * (10 * FT - 0.2286) + 3 * (14 * FT - 0.2286), 3);
     expect(groundFloorWallRuns(m6).length).toBe(6);
   });
-  it('each run also has its centre-to-centre ends (the beam goes to the pillar centre: no gap at any pillar)', () => {
-    const r = groundFloorBeamRuns(m6).find(x => Math.abs(x.cy0! - x.cy1!) < 1e-6 && Math.abs(x.cx1! - x.cx0!) < 3.1)!;
-    expect(Math.abs(r.cx1! - r.cx0!)).toBeCloseTo(10 * FT, 3);
+  it('each run is cut at the pillar faces (centre distance less 9 in) and lies on the beam line, so it touches the pillars and never goes inside one', () => {
+    const r = groundFloorBeamRuns(m6).find(x => Math.abs(x.y0 - x.y1) < 1e-6 && x.lengthM < 3)!;
     expect(Math.abs(r.x1 - r.x0)).toBeCloseTo(10 * FT - 0.2286, 3);
+    expect(r.lengthM).toBeCloseTo(10 * FT - 0.2286, 3);
   });
-  it('3D: a first beam box and a raised wall box under every beam, each as long as the centre distance', () => {
+  it('3D: a first beam box and a raised wall box under every beam, each as long as the clear run (pillar face to pillar face)', () => {
     const r = proj({}, SIX);
     const pm = computePlinthMasonry(r.buildingModel as any, r.foundationBasementDesign)!;
     expect(pm.runs.length).toBe(7);
     const g = buildFoundation3DModel({
       design: r.foundationBasementDesign!, buildingLengthM: 40 * FT, buildingWidthM: 30 * FT,
-      plinthMasonry: { runs: pm.runs.map(x => ({ x0: x.cx0 ?? x.x0, z0: -(x.cy0 ?? x.y0), x1: x.cx1 ?? x.x1, z1: -(x.cy1 ?? x.y1) })), wallThicknessM: pm.spec.thicknessM, beamWidthM: pm.beam!.widthMm / 1000, levels: pm.levels },
+      plinthMasonry: { runs: pm.runs.map(x => ({ x0: x.x0, z0: -x.y0, x1: x.x1, z1: -x.y1 })), wallThicknessM: pm.spec.thicknessM, beamWidthM: pm.beam!.widthMm / 1000, levels: pm.levels },
     });
     const fb = g.boxes.filter(b => b.kind === 'first_beam'), rw = g.boxes.filter(b => b.kind === 'raised_wall');
     expect(fb.length).toBe(7);
     expect(rw.length).toBe(7);
     const lens = fb.map(b => Math.max(b.size[0], b.size[2])).sort((a, c) => a - c);
-    expect(lens.slice(0, 4).every(l => Math.abs(l - 10 * FT) < 1e-3)).toBe(true);
-    expect(lens.slice(4).every(l => Math.abs(l - 14 * FT) < 1e-3)).toBe(true);
+    expect(lens.slice(0, 4).every(l => Math.abs(l - (10 * FT - 0.2286)) < 1e-3)).toBe(true);
+    expect(lens.slice(4).every(l => Math.abs(l - (14 * FT - 0.2286)) < 1e-3)).toBe(true);
+    // none of them reaches into a pillar: each box ends at least at a pillar face (9 in pillars at the beam ends)
+    const xs = [10, 20, 30].map(v => v * FT);
+    for (const b of rw.filter(b => b.size[0] > b.size[2])) {
+      const x0 = b.center[0] - b.size[0] / 2, x1 = b.center[0] + b.size[0] / 2;
+      for (const px of xs) expect(!(x0 < px - 0.1143 + 1e-3 && x1 > px + 0.1143 - 1e-3 && x0 < px && x1 > px)).toBe(true);
+    }
   });
   it('more beams mean more bricks and a beam concrete / steel total that follows the clear lengths', () => {
     const a = proj({}, FOUR), b = proj({}, SIX);

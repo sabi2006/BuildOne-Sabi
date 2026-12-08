@@ -4696,16 +4696,14 @@ export function groundFloorBeamAreaM2(model: BuildingModel, lengthM: number, wid
 
 /** A ground floor wall run between two pillar faces: centre line in plan metres */
 export interface WallRunM {
-  /** between the pillar faces (the clear run): the length counted in the BOQ */
+  /** between the pillar faces (the clear run): drawn in 3D and counted in the BOQ; it touches the pillar faces and never goes inside a pillar */
   x0: number; y0: number; x1: number; y1: number; lengthM: number;
-  /** the same run drawn from pillar centre to pillar centre (3D), so the beam and the wall meet every pillar with no gap */
-  cx0?: number; cy0?: number; cx1?: number; cy1?: number;
 }
 
 /**
  * The runs of the 1st RCC ring beam and the raised wall: under EVERY ground floor frame beam (pillar to pillar, the same beams as the plinth beams
  * of the 3D view, with the user's edits: a deleted plinth beam has no 1st beam), not only under the walls, so the beams form a closed frame that
- * meets every pillar. Straight (axis-aligned) beams only. The clear length is the centre distance less half the pillar size at each end.
+ * touches every pillar. Straight (axis-aligned) beams only. The run is cut at the pillar faces: centre distance less half the pillar size at each end.
  */
 export function groundFloorBeamRuns(model: BuildingModel): WallRunM[] {
   const floor = model.floors?.[0];
@@ -4730,7 +4728,7 @@ export function groundFloorBeamRuns(model: BuildingModel): WallRunM[] {
     const lengthM = len - half(b.startPillarId, alongX) - half(b.endPillarId, alongX);
     if (lengthM <= 0.05) continue;
     const ux = dx / len, uy = dy / len, h0 = half(b.startPillarId, alongX), h1 = half(b.endPillarId, alongX);
-    runs.push({ x0: cx0 + ux * h0, y0: cy0 + uy * h0, x1: cx1 - ux * h1, y1: cy1 - uy * h1, lengthM, cx0, cy0, cx1, cy1 });
+    runs.push({ x0: cx0 + ux * h0, y0: cy0 + uy * h0, x1: cx1 - ux * h1, y1: cy1 - uy * h1, lengthM });
   }
   return runs;
 }
