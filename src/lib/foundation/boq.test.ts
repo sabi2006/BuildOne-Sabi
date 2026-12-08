@@ -206,7 +206,8 @@ describe('Basement quantities (hand derivations)', () => {
   });
 
   it('total concrete = columns + beams + slabs + PCC + foundation + basement (nothing counted twice)', () => {
-    const plain = run();
+    // the 1st RCC ring beam exists only without a basement, so the comparison run has it switched off
+    const plain = run({ plinthMasonry: { enabled: false } });
     const cp = plain.buildingBOQ!.products.find(p => p.id === 'concrete')!.sourceBreakdown!;
     const cd = d.buildingBOQ!.products.find(p => p.id === 'concrete')!;
     const expected = (cp.columns ?? 0) + (cp.beams ?? 0) + (cp.slabs ?? 0) + q.pccM3 + q.foundationRccM3 + q.basementRccM3;
@@ -220,7 +221,7 @@ describe('Basement quantities (hand derivations)', () => {
   });
 
   it('adding a basement raises the grand total and does not change the superstructure categories', () => {
-    const noBase = run({ foundationDetails: fd });
+    const noBase = run({ foundationDetails: fd, plinthMasonry: { enabled: false } }); // no 1st ring beam / raised wall (they do not exist with a basement)
     expect(d.buildingBOQ!.grandTotal).toBeGreaterThan(noBase.buildingBOQ!.grandTotal);
     for (const id of ['columns', 'beams', 'slabs', 'masonry', 'plaster']) {
       expect(JSON.stringify(cat(d, id))).toBe(JSON.stringify(cat(noBase, id)));

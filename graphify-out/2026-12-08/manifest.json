@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "src/components/3d/VisualEstimator3D.tsx": {
-    "mtime": 1796541833.8279603,
-    "seen": 1796541898.4391315,
-    "ast_hash": "33265aaef4b8ecbb118c0bf7ef131423",
+    "mtime": 1796702113.0080812,
+    "seen": 1796702185.3141518,
+    "ast_hash": "a5a5febc8aacc67de577fc0499e30212",
     "semantic_hash": ""
   },
   "src/components/calculator/AIAnalysisResults.tsx": {
@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "src/components/3d/FoundationBasement3D.tsx": {
-    "mtime": 1796543676.893569,
-    "seen": 1796546189.1997616,
-    "ast_hash": "39c2f4c03ee3717d14e67e2034f9e1cd",
+    "mtime": 1796702113.0060282,
+    "seen": 1796702185.314145,
+    "ast_hash": "4423d5e4a1f756853b667e53d488c3ea",
     "semantic_hash": ""
   },
   "src/components/calculator/FoundationBasementPanel.tsx": {
