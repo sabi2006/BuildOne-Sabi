@@ -3669,7 +3669,8 @@ export function VisualEstimator3D({ model }: VisualEstimator3DProps) {
               }
             </group>
 
-            <gridHelper args={[100, 100, '#1e293b', '#0f172a']} position={[0, -0.01, 0]} />
+            {/* the grid lies under the orange soil bed (the bed is 0.08 m thick, its top is the foundation bed level) so the grid lines are not drawn over it; the building is not moved */}
+            <gridHelper args={[100, 100, '#1e293b', '#0f172a']} position={[0, detailedGeometry && showSoilBed && (showDetailedFoundation || showBasement) ? detailedGeometry.minY - 0.12 : -0.01, 0]} />
           </Canvas>
           </WebGLErrorBoundary>
 
