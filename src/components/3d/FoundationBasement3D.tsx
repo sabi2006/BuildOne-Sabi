@@ -23,7 +23,7 @@ const KIND_COLOR: Record<BoxSpec['kind'], string> = {
   wall: '#0ea5e9',
   base_slab: '#0369a1',
   fill: '#d9b36c',
-  dpc: '#0891b2',
+  dpc: '#0f172a',
   floor: '#9ca3af',
   floor_finish: '#d6d3cb',
   first_beam: '#94a3b8',
@@ -206,6 +206,7 @@ export function FoundationBasement3D({ geometry, showFoundation, showBasement, s
       {!isGhosted && brickRuns.map(r => (
         <SharedBrickWall key={r.id} wall={r.wall} brickType={brickType!} settings={settings!} position={r.position} rotation={[0, r.rotationY, 0]} infillRecess={false} />
       ))}
+      {/* The black D.P.C. line is DRAWN at the lowest level (on the soil bed, under the footings) so the whole structure stands above it: 3D picture only, its level in the design and BOQ is unchanged */}
       {visibleBoxes.filter(b => !(b.kind === 'raised_wall' && brickRuns.length > 0)).map(b => {
         const failed = b.status === 'FAIL';
         const layer = b.kind === 'fill' || b.kind === 'dpc';
@@ -214,7 +215,7 @@ export function FoundationBasement3D({ geometry, showFoundation, showBasement, s
         const color = failed ? '#ef4444' : (concreteKind && finish ? (finish.colour || (finish.kind === 'painted' ? '#cbd5e1' : KIND_COLOR[b.kind])) : KIND_COLOR[b.kind]);
         const roughness = concreteKind && finish ? (finish.kind === 'raw' ? 0.85 : finish.kind === 'smooth' ? 0.35 : 0.6) : 0.6;
         return (
-          <mesh key={b.id} position={b.center} castShadow={b.kind !== 'pcc'} receiveShadow>
+          <mesh key={b.id} position={b.kind === 'dpc' ? [b.center[0], geometry.minY + b.size[1] / 2, b.center[2]] : b.center} castShadow={b.kind !== 'pcc'} receiveShadow>
             {b.shape === 'cylinder'
               ? <cylinderGeometry args={[b.size[0] / 2, b.size[0] / 2, b.size[1], 16]} />
               : b.shape === 'prism' && b.outline
