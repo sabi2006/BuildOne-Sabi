@@ -128,7 +128,8 @@ export function FoundationBasement3D({ geometry, showFoundation, showBasement, s
   const transparent = !isConcreteSolid;
 
   const visibleBoxes = useMemo(
-    () => geometry.boxes.filter(b => (b.kind === 'floor' || b.kind === 'floor_finish') ? showFloor : (b.group === 'foundation' ? showFoundation : showBasement)),
+    // the D.P.C. strip is not drawn in 3D (it stays in the design geometry and the BOQ)
+    () => geometry.boxes.filter(b => b.kind !== 'dpc').filter(b => (b.kind === 'floor' || b.kind === 'floor_finish') ? showFloor : (b.group === 'foundation' ? showFoundation : showBasement)),
     [geometry.boxes, showFoundation, showBasement, showFloor]
   );
   // the raised wall as courses of real bricks (same component as the upper walls), one wall per run, standing on the 1st ring beam
