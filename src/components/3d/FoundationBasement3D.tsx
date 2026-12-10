@@ -3,7 +3,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { LAYER_KINDS, type BarSpec, type BoxSpec, type Foundation3DModel } from '@/lib/foundation/geometry3d';
+import type { BarSpec, BoxSpec, Foundation3DModel } from '@/lib/foundation/geometry3d';
 import type { BrickSpecification, CalculatorSettings, Wall } from '@/lib/brickCalculator';
 import { SharedBrickWall } from './SharedBrickWall';
 
@@ -23,7 +23,7 @@ const KIND_COLOR: Record<BoxSpec['kind'], string> = {
   wall: '#0ea5e9',
   base_slab: '#0369a1',
   fill: '#d9b36c',
-  dpc: '#0891b2', // cyan, so it is not mistaken for the black base outline below (the black line is the lowest level, see bedOutline)
+  dpc: '#0891b2',
   floor: '#9ca3af',
   floor_finish: '#d6d3cb',
   first_beam: '#94a3b8',
@@ -177,39 +177,8 @@ export function FoundationBasement3D({ geometry, showFoundation, showBasement, s
     return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0 + 2 * m, d: z1 - z0 + 2 * m, y: geometry.minY - 0.04 };
   })();
 
-  // black base outline: a box line at the lowest level (foundation bed), 0.15 m outside every designed solid; the footings, pedestals, 1st beam, raised wall,
-  // plinth beam and the building all stand ABOVE it (3D picture only: no level or quantity changes)
-  const bedOutline = (() => {
-    const solids = geometry.boxes.filter(b => !LAYER_KINDS.includes(b.kind));
-    if ((!showFoundation && !showBasement) || solids.length === 0) return null;
-    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    for (const b of solids) {
-      x0 = Math.min(x0, b.center[0] - b.size[0] / 2); x1 = Math.max(x1, b.center[0] + b.size[0] / 2);
-      z0 = Math.min(z0, b.center[2] - b.size[2] / 2); z1 = Math.max(z1, b.center[2] + b.size[2] / 2);
-    }
-    const m = 0.15, w = 0.1, h = 0.05, y = geometry.minY + h / 2 + 0.002;
-    x0 -= m; x1 += m; z0 -= m; z1 += m;
-    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    return [
-      { key: 'n', p: [cx, y, z0] as [number, number, number], s: [x1 - x0 + w, h, w] as [number, number, number] },
-      { key: 's', p: [cx, y, z1] as [number, number, number], s: [x1 - x0 + w, h, w] as [number, number, number] },
-      { key: 'w', p: [x0, y, cz] as [number, number, number], s: [w, h, z1 - z0 - w] as [number, number, number] },
-      { key: 'e', p: [x1, y, cz] as [number, number, number], s: [w, h, z1 - z0 - w] as [number, number, number] },
-    ];
-  })();
-
   return (
     <group name="detailed-foundation-basement">
-      {bedOutline && (
-        <group name="base-outline">
-          {bedOutline.map(e => (
-            <mesh key={e.key} position={e.p}>
-              <boxGeometry args={e.s} />
-              <meshStandardMaterial color="#000000" roughness={0.6} metalness={0} />
-            </mesh>
-          ))}
-        </group>
-      )}
       {pit && (
         <mesh position={[pit.cx, pit.y, pit.cz]} receiveShadow>
           <boxGeometry args={[pit.w, 0.08, pit.d]} />
